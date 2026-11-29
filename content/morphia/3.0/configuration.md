@@ -81,7 +81,7 @@ Morphia supports two mapper implementations, selectable via configuration:
 
 1. `reflection` **(default)** — the traditional reflection-based mapper. No additional dependencies required.
 2. `critter` — a bytecode-generation mapper that produces bytecode to handle serialization rather than using reflection.
-This option should give you better performance overall. Pre-generated models from the `critter-maven` plugin are used when available (AOT path), otherwise models are generated at JVM startup.
+This option should give you better performance overall. Pre-generated models from the `critter` plugin are used when available (AOT path), otherwise models are generated at JVM startup.
 
 To enable the critter mapper, add the following to your `META-INF/morphia-config.properties`:
 
@@ -91,7 +91,7 @@ morphia.mapper=critter
 
 Or pass `-Dmorphia.mapper=critter` on the Maven command line when running tests.
 
-For production deployments, consider using the [critter-maven plugin](../maven-plugin/) to generate models at build time and eliminate the startup cost entirely.
+For production deployments, consider using the [critter plugin](../maven-plugin/) to generate models at build time and eliminate the startup cost entirely.
 Runtime generation requires your entities to be loaded by the same class loader (or be in the same module) as Morphia; if they aren't, as in some application server or JPMS layouts, use the plugin. See [Class loaders and modules](../maven-plugin/#class-loaders-and-modules).
 
 ## Global entity listeners

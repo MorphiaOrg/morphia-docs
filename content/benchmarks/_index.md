@@ -6,7 +6,7 @@ description: "JMH results comparing Morphia's reflection and critter mappers ove
 Morphia can map entities in three ways, and these benchmarks track how they compare as the code changes:
 
 - **reflection** — the default `ReflectiveMapper`, which discovers entity models with reflection at runtime.
-- **critter** — the `CritterMapper` using models generated ahead of time by the `critter-maven` plugin.
+- **critter** — the `CritterMapper` using models generated ahead of time by the `critter` plugin.
 - **critter-runtime** — the `CritterMapper` with no generated models on the classpath, so it generates them at runtime instead.
 
 Each run of the [Mapper Profiling](https://github.com/MorphiaOrg/morphia/actions/workflows/mapper-profiling.yml) workflow

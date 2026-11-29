@@ -4,7 +4,7 @@ weight: 40
 group: "Setup"
 ---
 
-The `critter-maven` plugin generates Morphia entity models and property accessors at build time (AOT — ahead of time), so they are ready on the classpath before your application starts.
+The `critter` plugin generates Morphia entity models and property accessors at build time (AOT — ahead of time), so they are ready on the classpath before your application starts.
 Without the plugin, Morphia generates the same models at each JVM startup.
 
 The plugin is optional; where runtime generation works, it produces identical results.  It is recommended to use the plugin, however, and it is required to get critter models when your entities live outside Morphia's class loader or module (see [Class loaders and modules](#class-loaders-and-modules)).
@@ -35,7 +35,7 @@ That isn't the case in layouts like these:
 There, runtime generation fails for every entity.
 Morphia logs a warning once per entity saying it can't access the entity and falls back to the reflection-based model, so your application keeps working, but without the critter models.
 
-Pre-generated models from the `critter-maven` plugin aren't affected: they are compiled alongside your entities and loaded from the entities' own class loader.
+Pre-generated models from the `critter` plugin aren't affected: they are compiled alongside your entities and loaded from the entities' own class loader.
 If your application uses one of these layouts, use the plugin to get critter models.
 
 ## Setup
@@ -45,7 +45,7 @@ Add the plugin to your `pom.xml` and set `morphia.mapper=critter` in your config
 ```
 <plugin>
     <groupId>dev.morphia.morphia</groupId>
-    <artifactId>critter-maven</artifactId>
+    <artifactId>morphia-critter</artifactId>
     <version>${morphia.version}</version>
     <executions>
         <execution>
@@ -77,7 +77,7 @@ This is the standard goal for most projects. It has no user-configurable paramet
 ```
 Maven build
   └─ compile phase          → your entity .class files
-  └─ process-classes phase  → critter-maven:generate-models
+  └─ process-classes phase  → morphia-critter:generate-models
        reads entity .class files
        writes generated entity model class files
   └─ package phase          → all .class files bundled in JAR
