@@ -208,7 +208,6 @@ The recipe removes calls to all three. Removing the call doesn't turn the settin
 
 | 2.5                                          | 3.0                                       |
 |----------------------------------------------|-------------------------------------------|
-| `dev.morphia.DatastoreImpl`                  | `dev.morphia.MorphiaDatastore`            |
 | `dev.morphia.utils.IndexDirection`           | `dev.morphia.mapping.IndexDirection`      |
 | `dev.morphia.utils.IndexType`                | `dev.morphia.mapping.IndexType`           |
 | `dev.morphia.mapping.MapperOptions.PropertyDiscovery` | `dev.morphia.mapping.PropertyDiscovery` |
