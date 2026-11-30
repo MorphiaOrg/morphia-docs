@@ -373,6 +373,34 @@ A value too large for 32 bits is still written as a 64-bit integer, and the serv
 return the same results. The difference shows only if you inspect the commands Morphia sends, for example in a command listener or in
 captured BSON: such a value is now an Int32 where it used to be an Int64. Read it as a number of either width.
 
+### Anonymous subclasses are stored as their parent
+
+An anonymous subclass of an entity, such as `new User() {{ setName("x"); }}`, is now saved, loaded and queried as the entity it
+extends. In 2.x it inherited `@Entity` and was mapped as an entity of its own. An anonymous class has no simple name, so with the
+default collection naming, mapping it failed unless `@Entity` named a collection. When it did map, it was stored with its own
+discriminator, an empty string with the default discriminator function or a name such as `com.example.Service$1` with
+`DiscriminatorFunction.className()`, and it took part in `User`'s polymorphic queries as a subtype.
+
+In 3.0 the anonymous subclass uses `User`'s discriminator, collection and codec, as a lazy reference's proxy class already did. The same
+applies to a subclass the JVM marks as synthetic or hidden. A named subclass that a bytecode library generates is still mapped as
+itself.
+
+Documents that 2.x saved from an anonymous subclass don't carry `User`'s discriminator, so a query for `User` that filters on its
+discriminator doesn't match them. If you saved entities that way, set those documents' discriminator to `User`'s, for example
+`db.users.updateMany({_t: ""}, {$set: {_t: "User"}})` with the default discriminator key and function. Use the key and discriminator
+your configuration or the entity's `@Entity` produces.
+
+### Order of discriminators in queries
+
+When a query is limited to an entity's type, Morphia adds a filter on the discriminator key, such as `{_t: {$in: [...]}}`, listing the
+entity's discriminator and, with polymorphic queries, those of its subtypes. In 2.x the subtypes came in the order Morphia linked them
+to the entity, which depended on the order your entities were mapped. They now come nearest first: the entity's own discriminator,
+then its direct subtypes, then theirs. Subtypes at the same depth follow their parents' order, and siblings the order they were
+mapped in.
+
+The order doesn't change which documents an `$in` matches. It shows only where code compares query documents as text, such as a test
+asserting on a logged or explained query.
+
 ### Legacy query, update and aggregation APIs
 
 3.0 removes the query, update and aggregation APIs that 2.0 replaced. They were deprecated throughout 2.x, and the recipe can't
@@ -536,7 +564,7 @@ See [Aggregations](../aggregations/) and [Aggregation Stages](../aggregation-sta
 #### Options getters
 
 Morphia's options classes are builders in 3.0: you set values on them and pass them in, but you can't read the values back. These
-getters were deprecated in 2.5 and are gone:
+getters were deprecated in 2.x and are gone:
 
 | Class               | Removed                                                                                               |
 |---------------------|-------------------------------------------------------------------------------------------------------|
@@ -545,6 +573,7 @@ getters were deprecated in 2.5 and are gone:
 | `UpdateOptions`     | `isMulti()`                                                                                           |
 | `InsertManyOptions` | `getBypassDocumentValidation()`, `getOptions()`, `isOrdered()`                                        |
 | `InsertOneOptions`  | `getBypassDocumentValidation()`, `getOptions()`                                                       |
+| `AggregationOptions` | `allowDiskUse()`, `batchSize()`, `bypassDocumentValidation()`, `collation()`, `hint()`, `maxTimeMS()` with no arguments; the setters that take a value remain |
 
 There are no public replacements. The accessors that remain, such as `UpdateOptions.multi()`, `FindOptions.copy()` and
 `InsertOneOptions.writeConcern()` with no arguments, are marked `@MorphiaInternal` and may change without notice. If your code needs
@@ -552,6 +581,40 @@ a value back, such as a page size it set on a `FindOptions`, keep it in a variab
 
 `CountOptions`, `DeleteOptions`, `UpdateOptions` and `ModifyOptions` still extend the driver's options classes, so the getters they
 inherit still compile. For example, `CountOptions.getMaxTime(TimeUnit)` now comes from the driver's `CountOptions`.
+
+#### Changed signatures
+
+Some factories now return a more general type. Calls that chain or pass the result on still compile; a variable declared with the
+2.x type doesn't, so declare it with the new type instead:
+
+| 2.5 return type                                                       | 3.0 return type                         |
+|-----------------------------------------------------------------------|-----------------------------------------|
+| `DateExpression`, from `DateExpressions.year(..)`, `month(..)`, `dayOfMonth(..)`, `hour(..)`, `toDate(..)` and the other date parts | `Expression` |
+| `MathExpression`, from `MathExpressions.add(..)`                      | `Expression`                            |
+| `ShiftExpression`, from `WindowExpressions.shift(..)`                 | `Expression`                            |
+| `ArrayFilterExpression`, from `ArrayExpressions.filter(..)`           | `FilterExpression`, which keeps `as(..)` |
+| `LogicalFilter`, from `Filters.and(..)`, `or(..)` and `nor(..)`       | `Filter`                                |
+| `AddToSetOperator`, from `UpdateOperators.addToSet(..)`               | `UpdateOperator`                        |
+
+The recipe's `LogicalFilterAdd` step folds `Filters.and().add(..)` chains into the factory's arguments, since `Filter` has no `add`.
+
+Other changes:
+
+- `SystemVariables` constants, such as `ROOT`, `CURRENT` and `NOW`, are `String`s rather than `Expression`s. Methods that take an
+  `Object`, which most stages and expressions do, accept them as they are. A few methods still take only an `Expression`, such as
+  `ReplaceRoot.field(..)` and `Merge.let(..)`, and can't take a system variable in 3.0.
+- `WindowExpressions.shift(Expression, long, Expression)` takes `Object` for the output and default, and there's a new
+  `shift(output, by)` for when you don't need a default.
+- `AccumulatorExpressions.accumulator(..)` takes a `List<Object>` for the arguments passed to the accumulate function, and
+  `AccumulatorExpression.initArgs(..)` takes one for the init function's. A list built in the call still compiles; a variable of type
+  `List<Expression>` doesn't, so declare it as `List<Object>`.
+- `Filters.comment(String field, Object value)` is now `Filters.comment(String comment)`. `$comment` attaches a comment to the query
+  rather than testing a field, so it never needed a field name.
+- `FindOptions.hint(DBObject)`, `max(DBObject)` and `min(DBObject)` are gone. Pass a `Document` instead, or a string index name for
+  `hint`.
+- `Sort.NATURAL` is internal. Use `Sort.naturalAscending()` or `Sort.naturalDescending()`.
+- `Type.JAVASCRIPT_WITH_SCOPE` is gone from the types `Filters.type(..)` accepts, since MongoDB deprecated that BSON type. To find
+  documents that still hold one, query with a native `Document` such as `{field: {$type: "javascriptWithScope"}}`.
 
 #### Keys, `AdvancedDatastore` and `InsertOptions`
 
@@ -708,7 +771,11 @@ away with `MapperOptions`, so register conventions with `ServiceLoader`: list th
 #### Mapping internals
 
 `InstanceCreatorFactory` and `MappingValidator` are now internal. The `EntityAndEmbed`, `EntityOrEmbed` and `MultipleId` class rules,
-`ValidationExtension.hasAnnotation()` and `OnEntityListenerAdapter` are gone, with no replacement.
+`ValidationExtension.hasAnnotation()` and `OnEntityListenerAdapter` are gone, with no replacement. `ValidationExtension` is a
+`PrePersistListener`, so its `prePersist(Object, Document, Mapper)` is now `prePersist(Object, Datastore)`.
+
+A custom `DiscriminatorFunction` overrides `compute(Class<?> type)`, which receives the entity's class, instead of
+`compute(EntityModelBuilder)`. Register it with `MorphiaConfig.discriminator(..)`.
 
 ## Migrating to 2.5
 Morphia 2.5 is primarily a driver upgrade.  Changes in the driver are incompatible with the 2.4 driver and so Morphia 2.5 requires a
