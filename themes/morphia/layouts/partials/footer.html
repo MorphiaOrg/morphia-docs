@@ -17,7 +17,7 @@
       <a href="{{ .Site.Params.github }}">GitHub</a>
       <a href="{{ .Site.Params.issues }}">Issues</a>
       <a href="{{ .Site.Params.community }}">Discord</a>
-      {{ with .Site.Data.versions }}{{ range .versions }}{{ if .latest }}
+      {{ with hugo.Data.versions }}{{ range .versions }}{{ if .latest }}
       <a href="{{ printf "morphia/%s/index.html" .display | relURL }}">Docs</a>
       {{ end }}{{ end }}{{ end }}
     </div>

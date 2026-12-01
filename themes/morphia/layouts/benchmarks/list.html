@@ -4,7 +4,7 @@
 {{/* Variants in a fixed order; reflection is the baseline the ratios compare against. */}}
 {{ $variants := slice "reflection" "critter" "critter-runtime" }}
 {{ $entries := dict }}
-{{ with site.Data.benchmarks }}{{ with .entries }}{{ $entries = . }}{{ end }}{{ end }}
+{{ with hugo.Data.benchmarks }}{{ with .entries }}{{ $entries = . }}{{ end }}{{ end }}
 
 {{/* Index the latest run of each variant by "<benchmark> | <params>" so the table can line the variants up. */}}
 {{ $s := newScratch }}
@@ -98,7 +98,7 @@
         <noscript><p>The history charts need JavaScript; the table above shows the latest run.</p></noscript>
       </div>
       {{/* Inlined rather than fetched so the charts also work when the site is opened from file://. */}}
-      <script type="application/json" id="bench-data">{{ site.Data.benchmarks }}</script>
+      <script type="application/json" id="bench-data">{{ hugo.Data.benchmarks }}</script>
       {{ end }}
     </article>
   </main>

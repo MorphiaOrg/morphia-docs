@@ -1,4 +1,4 @@
-{{ $versions := .Site.Data.versions }}
+{{ $versions := hugo.Data.versions }}
 {{ $currentVersion := "" }}
 {{ with $versions }}
   {{ range .versions }}{{ if .latest }}{{ $currentVersion = .display }}{{ end }}{{ end }}
@@ -25,7 +25,7 @@
       <span>morphia</span>
     </a>
     <div class="links" id="nav-links">
-      {{ with .Site.Data.versions }}
+      {{ with hugo.Data.versions }}
         {{ range .versions }}{{ if .latest }}
         <a class="link" href="{{ printf "morphia/%s/index.html" .display | relURL }}">Docs</a>
         {{ end }}{{ end }}
@@ -35,7 +35,7 @@
       <a class="link nav-github" href="{{ .Site.Params.github }}" target="_blank" rel="noopener">GitHub ↗</a>
     </div>
     <div class="actions">
-      {{ with .Site.Data.versions }}
+      {{ with hugo.Data.versions }}
       <div class="ver" id="ver">
         <button class="btn" id="ver-btn" aria-expanded="false" aria-haspopup="listbox">
           <span class="dot"></span>
