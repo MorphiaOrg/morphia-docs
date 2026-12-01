@@ -666,6 +666,12 @@ public class AuditListener implements PrePersistListener<Object> {
 
 `MorphiaMapCodecProvider` is gone. Morphia encodes `Map` properties itself, so remove any reference to it.
 
+The `codecProvider` setting, which took a single `CodecProvider`, is now `codecProviders` and takes a list. The recipe renames
+`morphia.codec-provider` to `morphia.codec-providers` in `.properties` files and changes `codecProvider(provider)` calls to
+`codecProviders(List.of(provider))`. Rename the setting by hand anywhere else you set it, such as a system property or an environment
+variable. Morphia refuses to start while the old name is still set anywhere, and the error names the new one. Code that reads `codecProvider()` from a `MorphiaConfig` should read `codecProviders()`, which returns
+`Optional<List<CodecProvider>>`. See [User-defined Codecs](../configuration/#user-defined-codecs).
+
 #### Geo types
 
 Everything in `dev.morphia.geo` is gone, along with `dev.morphia.query.Shape`. These were deprecated in 2.0 in favor of the driver's

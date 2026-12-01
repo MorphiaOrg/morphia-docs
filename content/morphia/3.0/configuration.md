@@ -143,26 +143,32 @@ was removed in 3.0.
 
 ## User-defined Codecs
 
-- `morphia.codec-provider`
+- `morphia.codec-providers`
 
 Morphia makes heavy use of the Java driver's `Codec` infrastructure.
 All the persistence of your entities is handled by Morphia-defined and -configured codecs.
 Morphia also makes use of driver-defined codecs with a select number of replacements more attuned to Morphia's needs.
 This is typically sufficient for users' needs. However, there are invariably times when more control is needed.
 
-Starting with 2.3, you can provide your own `CodecProvider` to customize how Morphia handles the types you're interested in. It's not
-advised to write custom codecs for your entities (why mark them as entities at that point?) but if you're comfortable taking that on,
-then it is, of course, your prerogative. You can register your custom `CodecProvider` implementation using the property listed above.
+You can provide your own `CodecProvider`s to customize how Morphia handles the types you're interested in. It's not advised to write
+custom codecs for your entities (why mark them as entities at that point?) but if you're comfortable taking that on, then it is, of
+course, your prerogative.
+
+List your providers in `morphia.codec-providers`, separated by commas. Each class needs a public no-argument constructor. Morphia
+asks the providers for a codec in the order they're listed, and before its own providers. So a provider listed earlier wins over a
+later one, and any of them can replace one of Morphia's built-in codecs for a type:
+
+```properties
+morphia.codec-providers=com.example.MoneyCodecProvider,com.example.GeoCodecProvider
+```
+
+In code, `MorphiaConfig.codecProviders(List.of(...))` takes provider instances instead, which also lets you use providers that need
+constructor arguments. A class name that can't be loaded, doesn't implement `CodecProvider`, or can't be created stops Morphia from
+starting, with an error that names the class.
 
 For details on how to write a `Codec` and a `CodecProvider`, please consult
 [the driver's documentation](https://www.mongodb.com/docs/drivers/java/sync/current/fundamentals/data-formats/codecs/).
-Using your custom `CodecProvider`, you can supply as many `Codec` implementations as you need.
-
-{{< admonition type="note" title="Note" >}}
-In future versions, this will be updated to use [the SPI mechanism](https://docs.oracle.com/javase/tutorial/sound/SPI-intro.html). This
-will not only make it consistent with other configurable elements but will make it possible to supply more than one `CodecProvider`. See
-the note below about using the ServiceLoader with Java 9 modules.
-{{< /admonition >}}
+Each `CodecProvider` can supply as many `Codec` implementations as you need.
 
 ## Property Codecs
 As unusual as is the need for a custom codec to handle types, there are rare cases where how Morphia processes a property on entity needs
