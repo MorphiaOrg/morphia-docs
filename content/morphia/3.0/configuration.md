@@ -20,6 +20,43 @@ environments/configurations, multiple dataset configurations, or externally supp
 load those configurations using [MorphiaConfig.load()](++javadoc/dev/morphia/config/MorphiaConfig.html#load(java.lang.String)++).  You
 can then pass this instance to `createDatastore()`.
 
+## Environment-specific configuration
+Configuration files are read with [SmallRye Config](https://smallrye.io/smallrye-config/), so its
+[profiles](https://smallrye.io/smallrye-config/Main/config/profiles/) let you vary settings between environments such as development,
+test, and production without keeping separate copies of the whole file. Activate a profile by setting the `smallrye.config.profile`
+system property (`-Dsmallrye.config.profile=dev`) or the `SMALLRYE_CONFIG_PROFILE` environment variable. With no profile active, the profile-specific values are
+ignored.
+
+A profile can supply its values in two ways. You can use both in one project, but avoid setting the same key both ways for the same
+profile:
+
+1. **A profile file.** Next to `META-INF/morphia-config.properties`, add a file named after the profile, such as
+`META-INF/morphia-config-dev.properties`. When the `dev` profile is active, its entries override those in the base file. Anything it
+doesn't set still comes from the base file, so it only needs the values that differ.
+2. **Profile-prefixed keys.** Inside the base file, prefix a key with `%` and the profile name. The entry applies only while that profile
+is active.
+
+```properties
+# META-INF/morphia-config.properties
+morphia.database=orders
+morphia.packages=com.example.orders.model
+%dev.morphia.apply-indexes=true
+
+# META-INF/morphia-config-dev.properties
+morphia.database=orders_dev
+```
+
+With the `dev` profile active, Morphia uses the `orders_dev` database, maps `com.example.orders.model`, and applies indexes at startup.
+With no profile, or any other profile, it uses `orders` and leaves `apply-indexes` at its default.
+
+Profiles work for files loaded with `MorphiaConfig.load()` as well: for `META-INF/reporting.properties`, the `dev` profile file is
+`META-INF/reporting-dev.properties`.
+
+{{< admonition type="note" title="Note" >}}
+System properties and environment variables still override values from these files, profile-specific or not, as with
+`-Dmorphia.mapper=critter` below.
+{{< /admonition >}}
+
 ## Dynamic configuration creation
 For many, the ability to dynamically create `MorphiaConfig` instances is not just a nicety but a hard requirement.  In this case, there
 are methods on `MorphiaConfig` to return a new version of the configuration with the updated value.  `MorphiaConfig` is immutable,
