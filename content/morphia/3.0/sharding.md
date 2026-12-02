@@ -4,12 +4,6 @@ weight: 100
 group: "Mapping"
 ---
 
-{{< admonition type="note" title="Note" >}}
-Morphia supports sharding via the `@ShardKeys` annotation.
-While all tests currently pass, the form and function of the sharding support might change as issues arise and any usability concerns are addressed.
-This feature is safe to use just be aware that this API might change based on user feedback.
-{{< /admonition >}}
-
 Much like the indexing support, Morphia provides a number of annotations to help in the definition and use of sharded collections.
 You don't need to use Morphia to shard your collections, but if your collection is sharded, you must also define that shard key on your entity in order for Morphia to properly generate certain operations.
 

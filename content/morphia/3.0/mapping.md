@@ -104,7 +104,7 @@ For maven users, it's as simple as adding one line to the Kotlin maven plugin `<
 
 Sometimes persisted types come from external libraries whose source is either unavailable or simply can't be modified.
 Using these types would be impossible give then annotation requirements as stated above.
-Morphia 2.3 introduces a new experimental API that loosens these restrictions a bit.
+Morphia 2.3 introduced an API that loosens these restrictions a bit.
 Using [@ExternalEntity](javadoc/dev/morphia/annotations/ExternalEntity.html) these external types can be mapped using a proxy type.
 
 Consider the following two types.
@@ -155,10 +155,6 @@ Using this approach, we can define alternate names for fields and map collection
 As with all top level entities, if you want to store this type in its own collection, you'll need to mark a field as the ID field.
 But once this mapping is done, you can then query against the original type just as you would any other Morphia entity.
 The mix-in type can happily be ignored once you're done with mapping.
-
-{{< admonition type="note" title="Note" >}}
-This API is experimental and is likely to shift a bit as it sees usage and feedback from the community.
-{{< /admonition >}}
 
 ## Versioning
 

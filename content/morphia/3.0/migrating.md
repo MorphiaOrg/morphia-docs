@@ -783,6 +783,15 @@ away with `MapperOptions`, so register conventions with `ServiceLoader`: list th
 A custom `DiscriminatorFunction` overrides `compute(Class<?> type)`, which receives the entity's class, instead of
 `compute(EntityModelBuilder)`. Register it with `MorphiaConfig.discriminator(..)`.
 
+### Experimental features
+
+Sharding (`@ShardKeys`, `@ShardKey`, `@ShardOptions` and `Datastore.shardCollections()`), external types (`@ExternalEntity` and
+`@IdField`) and Morphia's configuration (`MorphiaConfig`) are no longer experimental. Their APIs now follow the same compatibility rules
+as the rest of Morphia's public API.
+
+The items that remain experimental are grouped by feature, and the javadoc notice on each one names the feature it belongs to. A feature
+leaves experimental status as a whole, so every item that names it graduates in the same release.
+
 ## Migrating to 2.5
 Morphia 2.5 is primarily a driver upgrade.  Changes in the driver are incompatible with the 2.4 driver and so Morphia 2.5 requires a
 driver version of 5.x or greater.  If you need a 4.x driver for some reason, you can use Morphia 2.4.x.  The 2.5.x series can only
