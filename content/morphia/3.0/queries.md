@@ -32,6 +32,23 @@ query.filter(Filters.gte("price", 1000));
 This will append the new criteria to any existing criteria already defined.
 You can define as many filters in one call as you'd like or you may choose to append them in smaller groups based on whatever query building logic your application might have.
 
+### Filters are single-use
+
+A filter belongs to the query it's added to, and Morphia can tie it to that query's entity.
+Pass each filter to exactly one query or aggregation stage, and don't share filters between threads.
+For a filter you use often, write a method that returns a new one rather than keeping one in a field:
+
+```java
+// returns a new filter each time, rather than sharing one constant
+static Filter expensive() {
+    return Filters.gte("price", 1000);
+}
+
+query.filter(expensive());
+```
+
+The same goes for [aggregation](../aggregations/) stages, such as `$match`, that hold filters: build a new stage for each pipeline.
+
 ## Complex Queries
 
 Of course, queries are usually more complex than single field comparisons.
