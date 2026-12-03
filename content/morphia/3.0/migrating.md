@@ -9,7 +9,8 @@ group: "Upgrading"
 Most of the move to 3.0 is handled by an [OpenRewrite](https://docs.openrewrite.org/) recipe, `dev.morphia.UpgradeToMorphia30`,
 shipped in the `dev.morphia.morphia:morphia-rewrite` artifact. Run it first, review the diff, and then work through the manual steps
 in the rest of this page for whatever still doesn't compile. The 3.0 API also has a [class-by-class summary](../morphia-2.5-3.0-table/)
-of what changed.
+of what changed. If you're using a coding agent for the upgrade, point it at [Migrating with a Coding Agent](../migrating-with-agents/),
+which walks it through the recipe, this page's manual steps, and the behavior changes to check.
 
 ### Running the upgrade recipe
 
