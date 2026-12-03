@@ -31,8 +31,9 @@ Follow these throughout the migration. When one of them blocks a change, stop an
   rules. If you can't tell which database something will use, don't run it; ask. Where a change means stored documents need updating, such as [anonymous subclasses](../migrating/#anonymous-subclasses-are-stored-as-their-parent),
   describe the update in your report and leave it to the user.
 - **Don't change how entities map to documents without asking.** That covers `@Entity` names and collection names,
-  discriminators and discriminator keys, `@Property` names, naming strategies, and the `morphia.*` mapping settings
-  (`collection-naming`, `property-naming`, `discriminator`, `discriminator-key`, `date-storage`, `uuid-representation`). A change to
+  discriminators and discriminator keys, `@Property` names, naming strategies, the `morphia.*` mapping settings
+  (`collection-naming`, `property-naming`, `discriminator`, `discriminator-key`, `date-storage`), and the UUID representation
+  the `MongoClient` uses. A change to
   any of these can stop existing documents from loading, or make new ones that the old code can't read.
 - **Use only public API.** Don't call anything annotated `@MorphiaInternal` or in a package named `internal`, even when it
   compiles, and don't reach removed API through reflection. If no public API does what the old code did, report it.
@@ -46,13 +47,20 @@ Follow these throughout the migration. When one of them blocks a change, stop an
    any override that pins the driver to an older version. If the project
    builds with an older Java, stop and report it: moving Java versions is a separate change for the user to make.
 2. **Make the 2.5 build clean.** The project should build and its tests should pass on Morphia 2.5 before you change anything. If it's
-   on 2.4 or earlier, move it to the latest 2.5.x first; see [Migrating to 2.5](../migrating/#migrating-to-25).
+   on 2.4 or earlier, move it to the latest 2.5.x first; see [Migrating to 2.5](../migrating/#migrating-to-25). If some tests fail
+   for reasons that have nothing to do with Morphia, such as needing network access, credentials or local files, record exactly
+   which ones fail, and check the number of tests run and skipped too: a test framework can skip a whole suite and still report
+   success. After the migration the same tests should run, with no new failures.
 3. **Clear 2.5's deprecation warnings where you can.** Most APIs that 3.0 removes are deprecated in 2.5, and the deprecation
    message names the replacement. Building with `-Xlint:deprecation` (Java) or reading the compiler's warnings (Kotlin) lists them.
    Fixing them on 2.5, where the build still runs, leaves less to do after the version changes.
 4. **Note how the datastore is configured.** Find where the project creates its `Datastore` and how it's configured: a
    `MapperOptions`, a `MorphiaConfig`, or a `META-INF/morphia-config.properties` file. Record the effective mapping settings listed
-   under the ground rules, so you can check after the migration that they haven't changed.
+   under the ground rules, so you can check after the migration that they haven't changed. The settings 2.5 and 3.0 share have
+   the same defaults, so a setting left at its default keeps its value; 3.0 drops `auto-import-models` and `uuid-representation`.
+5. **Capture what 2.5 stores.** If the tests run against a disposable database, record what the 2.5 build leaves in it, while
+   it's still on 2.5: the collections, their indexes, and a sample document from each. [Verifying the migration](#verifying-the-migration)
+   compares the 3.0 build's output with this.
 
 ## Migrating
 
@@ -63,7 +71,8 @@ Follow these throughout the migration. When one of them blocks a change, stop an
 2. **Review what it marked.** Where the recipe finds something it can't migrate, such as an entity listener it can't convert, it
    leaves a comment of the form `/*~~(why)~~>*/` in front of the code. Search for `~~>` and handle each one using the message and
    the catalog. Other cases the recipe skips without a mark, leaving the 2.x code to fail to compile in the next step; the catalog's
-   linked sections list them.
+   linked sections list them. Also read the recipe's diff: if it changed only the build file, or later a compile error comes from a
+   usage the catalog marks *Recipe*, the recipe missed it. Make that change by hand, and say in your report which ones it missed.
 3. **Change the dependencies.** Every `dev.morphia.morphia` artifact the project uses, such as `morphia-core`, `morphia-kotlin`
    or `morphia-validation`, moves to the same 3.0 version. Morphia has no BOM, so change each version where it's set: in the
    dependency, a version property, `dependencyManagement`, or a Gradle version catalog. With Maven, the recipe has already moved
@@ -96,7 +105,8 @@ it, and the guide says what to check.
 | `MorphiaMapCodecProvider` | Mechanical: remove it | [Listeners and codecs](../migrating/#listeners-and-codecs) |
 | `morphia.query-factory`, `queryFactory(..)`, a class implementing `QueryFactory` or extending `DefaultQueryFactory`, `MorphiaConfig.legacy()` | Judgment: custom factories aren't supported; reproduce what yours did through public API, or report it. `legacy()` still applies the legacy mapping settings but no longer switches queries to the legacy API, so its queries need the criteria changes below | [Criteria queries](../migrating/#criteria-queries) |
 | `DatastoreImpl` | Judgment: it was internal in 2.5 too. The recipe changes it to 3.0's implementation class, which is also internal. Use `Datastore` instead, and report any call that only the implementation class has | [Keys, `AdvancedDatastore` and `InsertOptions`](../migrating/#keys-advanceddatastore-and-insertoptions) |
-| `MapperOptions.Builder` `autoImportModels(..)`, `cacheClassLookups(..)`, `isCacheClassLookups()`, `disableEmbeddedIndexes(..)`; `MorphiaConfig.autoImportModels(..)` | Recipe removes them; mechanical: remove them, since 3.0 has no such settings | [MapperOptions removed](../migrating/#mapperoptions-removed) |
+| `MapperOptions.Builder` `autoImportModels(..)`, `cacheClassLookups(..)`, `isCacheClassLookups()`, `disableEmbeddedIndexes(..)`; `MorphiaConfig.autoImportModels(..)` | Recipe removes them; mechanical: remove them, since 3.0 has no such settings. 3.0 maps the entities in the configured `packages` when the datastore is created, which covers what `autoImportModels` did |
+| `uuidRepresentation(..)`, `morphia.uuid-representation`, `Morphia.createDatastore("db", options)` without a client | Mechanical: 3.0 always takes a `MongoClient` from you, and the UUID representation is a setting of that client. Create the client with `MongoClientSettings.builder().uuidRepresentation(..)`, keeping the representation 2.5 used (`STANDARD` by default), since it decides how stored UUIDs are read. In 2.5 the setting applied only when Morphia created the client | [MapperOptions removed](../migrating/#mapperoptions-removed) | [MapperOptions removed](../migrating/#mapperoptions-removed) |
 | `MorphiaCodecProvider.getPropertyCodecProviders()` | Recipe renames it to `propertyCodecProviders()` | [Listeners and codecs](../migrating/#listeners-and-codecs) |
 | `AdvancedDatastore` | Mechanical | [Keys, `AdvancedDatastore` and `InsertOptions`](../migrating/#keys-advanceddatastore-and-insertoptions) |
 
@@ -110,8 +120,8 @@ it, and the guide says what to check.
 | Options passed when running a query: `find(options)`, `execute(options)`, `first(options)`, `iterator(options)`, `stream(options)` | Recipe moves them to `datastore.find(..)` for chains from `find()`; judgment for a query held in a variable | [Queries and updates](../migrating/#queries-and-updates) |
 | `query.field(..)`, `criteria(..)`, `filter("field op", value)`, `FieldEnd`, `Criteria`, `CriteriaContainer`, `FilterOperator`, `WhereCriteria` | Mechanical | [Criteria queries](../migrating/#criteria-queries) |
 | `query.search(..)` | Mechanical | [Criteria queries](../migrating/#criteria-queries) |
-| `query.retrieveKnownFields()` | Mechanical | [Running queries and reading ids](../migrating/#running-queries-and-reading-ids) |
-| `query.keys()`, `Key`, `KeyCodec`, `createRef(..)` | Judgment: what was the key used for? | [Running queries and reading ids](../migrating/#running-queries-and-reading-ids), [Keys, `AdvancedDatastore` and `InsertOptions`](../migrating/#keys-advanceddatastore-and-insertoptions) |
+| `query.retrieveKnownFields()` | Judgment: the replacement the guide shows starts from `FindOptions.projection()`, which 3.0 currently marks internal. Use it only if the user agrees, and list it in your report | [Running queries and reading ids](../migrating/#running-queries-and-reading-ids) |
+| `query.keys()`, `Key`, `KeyCodec`, `createRef(..)` | Judgment: what was the key used for? Reading ids with a projection has the same `FindOptions.projection()` problem as `retrieveKnownFields()` | [Running queries and reading ids](../migrating/#running-queries-and-reading-ids), [Keys, `AdvancedDatastore` and `InsertOptions`](../migrating/#keys-advanceddatastore-and-insertoptions) |
 | `or().add(..)`, `and().add(..)`, `nor().add(..)`, `regex(f).pattern(p)` | Recipe | [Queries and updates](../migrating/#queries-and-updates) |
 | `new ArraySlice(..)`, `new Meta(..)`, `Meta.textScore()` with no arguments | Recipe | [Queries and updates](../migrating/#queries-and-updates) |
 | `Meta.getField()` | Judgment: the recipe renames it to `field()`, which is internal in 3.0; keep the field name in a variable of your own, or report it | [Queries and updates](../migrating/#queries-and-updates) |
@@ -194,6 +204,9 @@ the recipe leaves Kotlin code for you:
 
 - entity listeners and `@EntityListeners` classes: the listener migrations are written and tested for Java. Check what they did
   to Kotlin classes, if anything, and make the changes [Entity listeners](../migrating/#entity-listeners) describes yourself;
+- a `val` entity property that must become non-final (see [Final fields](../migrating/#final-fields)): change it to
+  `var … private set` rather than a plain `var`. That keeps the property read-only to other code, and keeps `+=` on a mutable
+  collection compiling, which a plain `var` makes ambiguous;
 - a null-safe `datastore?.delete(query)`: change it to `datastore?.let { query.delete() }`, which keeps the null check;
 - `merge(entity, writeConcern)` as the whole body of an expression-bodied function: give the function a block body first, as
   [Removed `Datastore` overloads](../migrating/#removed-datastore-overloads) shows;
@@ -220,6 +233,7 @@ it's there, make the change the guide describes if it's mechanical, or add it to
 | [Untyped values and discriminator keys](../migrating/#untyped-values-and-per-entity-discriminator-keys) | `@Entity(discriminatorKey = ..)` anywhere in the project, and fields of type `Object`, `List<Object>` or `Map<String, Object>` in any entity | Values that held such an entity now load as the entity rather than a `Document`, so code reading those fields, such as casts to `Document`, still works; plain documents in them can't be mistaken for the entity |
 | [`@PreLoad` order](../migrating/#entity-listeners) | `@PreLoad` on entities created through a constructor, such as records | The method doesn't rely on running before properties are set |
 | [Final fields](../migrating/#final-fields) | `final` entity properties, `morphia.ignore-finals` | Final properties are constructor parameters, except on entities with life cycle methods or `@EntityListeners`, which are created through their no-argument constructor and need non-final properties; with `ignore-finals`, final properties are no longer loaded |
+| Field order in stored documents | Code or tests that compare whole stored documents, including embedded ones, as text or with order-sensitive equality | 3.0 writes a subclass's own fields before the ones it inherits, where 2.5 wrote the inherited ones first. Queries and loading aren't affected |
 | [Whole numbers in commands](../migrating/#whole-numbers-in-generated-commands) | Tests or command listeners that inspect generated BSON | Assertions accept an Int32 where they expected an Int64 |
 | [Order of discriminators in queries](../migrating/#order-of-discriminators-in-queries) | Tests that compare query documents as text | Assertions don't depend on the order of `$in` values |
 | [Listeners are fixed at startup](../migrating/#entity-listeners) | Listeners added after the datastore is created | They're registered in configuration instead |
