@@ -55,6 +55,14 @@ Makefile-javadoc: versions.list bin/generate-makefile.sh
 javadocs: Makefile-javadoc
 	@$(MAKE) -f Makefile-javadoc alldocs
 
+# ── Operator reference data ──────────────────────────────────────────────────
+# Each version's operator tables (the operator-table shortcode) render data/operators/<version>.json, which Morphia's
+# build ships in its javadoc jar. Makefile-javadoc extracts it from the same jar the javadoc comes from, so the tables
+# and the javadoc they link to always match.
+
+operator-data: Makefile-javadoc .PHONY
+	@$(MAKE) -f Makefile-javadoc operatordata
+
 # ── Benchmark history ────────────────────────────────────────────────────────
 # The "Mapper Profiling" workflow in MorphiaOrg/morphia records JMH results on
 # its benchmark-data branch as a data.js script.  It is never served or run as
@@ -83,14 +91,14 @@ benchmark-data: .PHONY
 $(HUGO_OUT):
 	@mkdir -p $@
 
-site: data/versions.yaml Makefile-javadoc benchmark-data
+site: data/versions.yaml Makefile-javadoc benchmark-data operator-data
 	@rm -rf $(HUGO_OUT)
 	@hugo --destination $(HUGO_OUT)
 	@$(MAKE) -f Makefile-javadoc alldocs
 	@touch $(HUGO_OUT)/.nojekyll
 	@echo "Site built → $(HUGO_OUT)"
 
-watch: data/versions.yaml benchmark-data
+watch: data/versions.yaml benchmark-data operator-data
 	@hugo server --destination $(HUGO_OUT) --bind 0.0.0.0
 
 # ── Branch guard ─────────────────────────────────────────────────────────────
@@ -126,7 +134,7 @@ publish: $(if $(_MASTER),$(GH_PAGES)/index.html push)
 
 # ── Utility ───────────────────────────────────────────────────────────────────
 clean:
-	@rm -rf $(HUGO_OUT) build/javadoc-jars versions.list Makefile-javadoc data/versions.yaml $(BENCH_JSON)
+	@rm -rf $(HUGO_OUT) build/javadoc-jars versions.list Makefile-javadoc data/versions.yaml $(BENCH_JSON) data/operators
 
 mrclean: clean
 	@rm -rf build $(GH_PAGES)

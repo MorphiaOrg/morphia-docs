@@ -1,0 +1,64 @@
+{{- /* Renders one of the operator reference tables from the operator data Morphia's build ships in its javadoc jar.
+       Usage:
+         {{< operator-table type="filters" >}}
+       type is one of expressions, stages, filters or updates.
+
+       The data is data/operators/<version>.json, which `make operator-data` extracts from the version's javadoc jar
+       (see bin/generate-makefile.sh). The version is the page's directory under content/morphia/. Missing data or an
+       unknown type fails the build instead of publishing an empty table. */ -}}
+{{- $type := .Get "type" -}}
+{{- $version := path.Base .Page.File.Dir -}}
+{{- $data := index (hugo.Data.operators | default dict) $version -}}
+{{- $rows := slice -}}
+{{- if not $type -}}
+  {{- errorf "operator-table: no type on %s; use one of expressions, stages, filters or updates" .Page.File.Path -}}
+{{- else if not $data -}}
+  {{- errorf "operator-table: no operator data for %s (data/operators/%s.json) on %s; run make operator-data" $version $version .Page.File.Path -}}
+{{- else if ne (int $data.schemaVersion) 1 -}}
+  {{- errorf "operator-table: data/operators/%s.json has schemaVersion %v; this shortcode renders version 1" $version $data.schemaVersion -}}
+{{- else -}}
+  {{- $rows = index $data.types $type -}}
+  {{- if not $rows -}}
+    {{- errorf "operator-table: no %q operators in data/operators/%s.json, on %s" $type $version .Page.File.Path -}}
+  {{- end -}}
+{{- end -}}
+{{- with $rows -}}
+{{- $javadoc := printf "morphia/%s/javadoc/" $version | relURL -}}
+{{- $tests := printf "https://github.com/MorphiaOrg/morphia/blob/%s/" $data.commit -}}
+<div class="table-wrap">
+<table>
+  <thead>
+    <tr><th>Operator</th><th>Docs</th><th>Test Examples</th></tr>
+  </thead>
+  <tbody>
+    {{- range $rows }}
+      {{- $operator := .operator }}
+      <tr>
+        <td>
+          {{- if not .manual }}{{ $operator }}{{ end }}
+          {{- /* an operator with several manual pages (an accumulator, an expression and a window function, say) labels each */ -}}
+          {{- $several := gt (len .manual) 1 }}
+          {{- range $i, $manual := .manual }}
+            {{- if $i }}<br>{{ end -}}
+            <a href="{{ $manual.url }}">{{ $operator }}</a>
+            {{- if and $several $manual.context }} ({{ $manual.context }}){{ end }}
+          {{- end -}}
+        </td>
+        <td>
+          {{- range $i, $member := .members }}
+            {{- if $i }}<br>{{ end -}}
+            <a href="{{ printf "%s%s" $javadoc $member.javadoc }}">{{ $member.label }}</a>
+          {{- end -}}
+        </td>
+        <td>
+          {{- range $i, $test := .tests }}
+            {{- if $i }}<br>{{ end -}}
+            <a href="{{ printf "%s%s" $tests $test }}">{{ path.Base $test | strings.TrimSuffix ".java" }}</a>
+          {{- end -}}
+        </td>
+      </tr>
+    {{- end }}
+  </tbody>
+</table>
+</div>
+{{- end -}}
