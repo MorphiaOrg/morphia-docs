@@ -73,7 +73,7 @@ Two things differ from regular indexes:
 
 | Stage | Morphia | Needs | What it does |
 |-------|---------|-------|--------------|
-| [$vectorSearch](https://www.mongodb.com/docs/atlas/atlas-vector-search/vector-search-stage/) | `VectorSearch.vectorSearch(..)` | `mongot`, server 6.0.11 | Nearest-neighbor search over a vector index |
+| [$vectorSearch](https://www.mongodb.com/docs/atlas/atlas-vector-search/vector-search-stage/) | `VectorSearch.vectorSearch(..)` | `mongot`, server 6.0.11, or 7.0.2 in the 7.0 series | Nearest-neighbor search over a vector index |
 | [$listSearchIndexes](https://www.mongodb.com/docs/manual/reference/operator/aggregation/listSearchIndexes/) | `ListSearchIndexes.listSearchIndexes()` | `mongot`, server 6.0.7 or 7.0 | Lists the collection's search indexes |
 | [$score](https://www.mongodb.com/docs/manual/reference/operator/aggregation/score/) | `Score.score(..)` | server 8.2 | Scores each document with an expression |
 | [$scoreFusion](https://www.mongodb.com/docs/manual/reference/operator/aggregation/scoreFusion/) | `ScoreFusion.scoreFusion(..)` | server 8.2 | Combines the scores of several input pipelines |
@@ -129,7 +129,7 @@ Each document holds the index's `name`, `type`, `status` and `queryable` flag, a
 
 `$rankFusion` and `$scoreFusion` run several named input pipelines against the collection and merge their results, so each document
 appears once. Each input pipeline may only select and order documents (`$match`, `$search`, `$vectorSearch`, `$geoNear`, `$sort`,
-`$skip`, `$limit`, and for `$rankFusion` also `$sample`).
+`$skip`, `$limit`), with `$sample` also allowed in `$rankFusion` and `$score` in `$scoreFusion`.
 
 - **`$rankFusion`** combines the inputs' rankings with reciprocal rank fusion. Each input must be ranked: it starts with
   `$vectorSearch`, `$search` or `$geoNear`, or contains a `$sort`. `weight(name, weight)` makes one input count more than the others.
