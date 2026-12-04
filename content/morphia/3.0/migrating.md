@@ -9,7 +9,8 @@ group: "Upgrading"
 Most of the move to 3.0 is handled by an [OpenRewrite](https://docs.openrewrite.org/) recipe, `dev.morphia.UpgradeToMorphia30`,
 shipped in the `dev.morphia.morphia:morphia-rewrite` artifact. Run it first, review the diff, and then work through the manual steps
 in the rest of this page for whatever still doesn't compile. The 3.0 API also has a [class-by-class summary](../morphia-2.5-3.0-table/)
-of what changed.
+of what changed. If you're using a coding agent for the upgrade, point it at [Migrating with a Coding Agent](../migrating-with-agents/),
+which walks it through the recipe, this page's manual steps, and the behavior changes to check.
 
 ### Running the upgrade recipe
 
@@ -51,6 +52,11 @@ set `activeRecipe("dev.morphia.UpgradeToMorphia30")` in the `rewrite` block, and
 The recipe needs your code to compile against Morphia 2.5 so that it can see the types it's rewriting. Run it before you change the
 Morphia version: with Maven, the recipe then updates the `morphia-core` dependency in your pom to 3.0 for you. Moving off 2.5's deprecated APIs first
 leaves less for the recipe, and you, to handle.
+
+In a Maven build, the recipe can only change Kotlin code that `rewrite-maven-plugin` can type. If your pom adds `src/main/kotlin`
+with `build-helper-maven-plugin`, a common setup, the plugin parses those files without type information, and the recipe leaves
+them unchanged while still reporting success. While you run the recipe, declare the Kotlin directories in `kotlin-maven-plugin`'s
+own `<sourceDirs>` instead, or, in a project with no Java sources, set `<sourceDirectory>src/main/kotlin</sourceDirectory>`.
 
 The recipe:
 
@@ -740,7 +746,8 @@ internal. Create them with their static factories instead:
 Subclassing `Stage` to add a custom stage is no longer supported, since its constructor is internal too.
 
 These accessors are also now internal: `ArraySlice.getLimit()` and `getSkip()`, `dev.morphia.query.Sort.getField()` and `getOrder()`,
-and `RegexFilter.pattern()`. Pass the pattern to `Filters.regex(field, pattern)` instead. `ArrayExpressions.array(Expression...)` is
+`RegexFilter.pattern()`, and `Projection.map(Mapper, Class)`, which turned a projection into its query document. Pass the pattern to
+`Filters.regex(field, pattern)` instead, and let Morphia encode projections: build one with `FindOptions.projection()`. `ArrayExpressions.array(Expression...)` is
 gone; `array(Object...)` remains, returns an `Expression`, and is marked `@MorphiaExperimental`.
 
 #### Custom filters, expressions and conventions
