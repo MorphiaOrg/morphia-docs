@@ -50,7 +50,10 @@ repositories {
 
 
 {{< admonition type="note" title="Note" >}}
-Morphia 3.0 requires Java 17 or greater and a minimum driver version of 5.0.
+Morphia 3.0 requires Java 17 or greater and a minimum driver version of 5.0. A few features need a newer driver, and calling
+one of them with an older driver fails with a `NoSuchMethodError` or `NoClassDefFoundError`:
+`timeoutMode(..)` on `FindOptions` and `AggregationOptions` needs driver 5.2, and `sort(..)` on `UpdateOptions` and
+`ReplaceOptions`, and `BinaryVector` query vectors in `$vectorSearch`, need driver 5.3.
 Morphia is actively tested on MongoDB server versions 7.0 and above.  Morphia will likely work on older server versions, but those 
 remain untested and no guarantees are made.
 {{< /admonition >}}
