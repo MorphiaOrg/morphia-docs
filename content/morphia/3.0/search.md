@@ -104,7 +104,7 @@ vectorSearch("plot_vectors", "plot_embedding", 2)
   least the limit and at most 10,000. `exact(true)` runs an exact nearest-neighbor (ENN) search instead, and doesn't take
   `numCandidates`. Exact search needs server 6.0.16, 7.0.10, 7.3.2 or later.
 - **Filters use the entity's field names.** `filter(..)` takes the same [filters](../query-filters/) as a query, and Morphia maps
-  their field names, except in the input pipeline of a [fusion stage](#combining-searches-rankfusion-scorefusion-and-score): `filter(gte("year", 2000))` filters on `release_year`. Every field a filter uses must be indexed as a `filter`
+  their field names: `filter(gte("year", 2000))` filters on `release_year`. Every field a filter uses must be indexed as a `filter`
   field, as `release_year` is above. For an index over nested documents (`nestedRoot`), `parentFilter(..)` filters on the
   top-level fields the same way.
 - **`path` is the stored name.** Unlike the filters, the `path` you pass to `vectorSearch` is used as given, so it must be the stored
@@ -140,8 +140,9 @@ appears once. Each input pipeline may only select and order documents (`$match`,
 - **`$score`** gives each document a score computed from an expression, so a pipeline without a search stage can feed
   `$scoreFusion`.
 
-Morphia doesn't map field names in the stages of an input pipeline, not even in a `$vectorSearch`'s filters. Use the stored
-names there: `match(gte("release_year", 2000))`, not `match(gte("year", 2000))`, which matches nothing.
+Morphia maps the field names in the filters of an input pipeline's `$match`, `$vectorSearch` and `$geoNear` stages, as it does at
+the top of a pipeline. Other field names, such as `$sort` keys and the expressions `$score` takes, are used as given, so use the
+stored names there: `sort().descending("release_year")`.
 
 For example, this ranks films by how close their plot is to a query vector, and also by how recent they are, with the plot counting
 twice as much:
@@ -152,7 +153,7 @@ List<Film> films = datastore.aggregate(Film.class)
                 .pipeline("plot", vectorSearch("plot_vectors", "plot_embedding", 20)
                         .queryVector(0.9, 0.1, 0.0)
                         .numCandidates(100))
-                .pipeline("recent", match(gte("release_year", 2000)), sort().descending("release_year"), limit(20))
+                .pipeline("recent", match(gte("year", 2000)), sort().descending("release_year"), limit(20))
                 .weight("plot", 2))
         .toList();
 ```
@@ -162,8 +163,8 @@ Both stages store each document's combined score in its `score` metadata. Read i
 ```java
 List<Document> scored = datastore.aggregate(Film.class, Document.class)
         .pipeline(scoreFusion(NONE)
-                        .pipeline("a", match(gte("release_year", 1990)), score("$release_year"))
-                        .pipeline("b", match(gte("release_year", 2000)), score(multiply("$release_year", 2)))
+                        .pipeline("a", match(gte("year", 1990)), score("$release_year"))
+                        .pipeline("b", match(gte("year", 2000)), score(multiply("$release_year", 2)))
                         .expression(sum(multiply("$$a", 10), "$$b")),
                 project().include("title").include("score", meta(SCORE)))
         .toList();
