@@ -29,6 +29,13 @@ relativeURLs = true
       [markup.goldmark.extensions.typographer]
         disable = true
 
+# A plain Markdown copy of a page, served next to its HTML as index.md, for readers such as coding agents that work
+# better without the site chrome. A page opts in through its front matter: `outputs: [html, markdown]`.
+[outputFormats.markdown]
+  mediaType = "text/markdown"
+  baseName = "index"
+  isPlainText = true
+
 [outputs]
   home = ["HTML"]
   section = ["HTML"]
