@@ -14,7 +14,7 @@ changes that compile without complaint, and projects that can't run the rewrite 
 
 Point your agent at this page and at the [migration guide](../migrating/), which holds the before and after code for every change
 this page lists. Both pages are also served as plain Markdown, without the site's navigation, at
-`https://morphia.dev/morphia/3.0/migrating-with-agents/index.md` and `https://morphia.dev/morphia/3.0/migrating/index.md`, and the
+https://morphia.dev/morphia/3.0/migrating-with-agents/index.md and https://morphia.dev/morphia/3.0/migrating/index.md, and the
 links between them point at those Markdown copies. Give your agent those URLs. Then ask for what you want done. For example:
 
 > Migrate this project from Morphia 2.5 to 3.0. Follow https://morphia.dev/morphia/3.0/migrating-with-agents/index.md and the
