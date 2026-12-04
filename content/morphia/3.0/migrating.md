@@ -740,7 +740,8 @@ internal. Create them with their static factories instead:
 Subclassing `Stage` to add a custom stage is no longer supported, since its constructor is internal too.
 
 These accessors are also now internal: `ArraySlice.getLimit()` and `getSkip()`, `dev.morphia.query.Sort.getField()` and `getOrder()`,
-and `RegexFilter.pattern()`. Pass the pattern to `Filters.regex(field, pattern)` instead. `ArrayExpressions.array(Expression...)` is
+`RegexFilter.pattern()`, and `Projection.map(Mapper, Class)`, which turned a projection into its query document. Pass the pattern to
+`Filters.regex(field, pattern)` instead, and let Morphia encode projections: build one with `FindOptions.projection()`. `ArrayExpressions.array(Expression...)` is
 gone; `array(Object...)` remains, returns an `Expression`, and is marked `@MorphiaExperimental`.
 
 #### Custom filters, expressions and conventions
