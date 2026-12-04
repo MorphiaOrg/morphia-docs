@@ -33,3 +33,14 @@ relativeURLs = true
   home = ["HTML"]
   section = ["HTML"]
   page = ["HTML"]
+
+# The javadoc for each version is unpacked to build/javadoc/morphia/<version>/javadoc/ (`make javadocs`, never
+# committed) and served as static files, so both `hugo` and `hugo server` publish it at /morphia/<version>/javadoc/.
+# Listing any static mount replaces Hugo's default one, so static/ is listed too.
+[module]
+  [[module.mounts]]
+    source = "static"
+    target = "static"
+  [[module.mounts]]
+    source = "build/javadoc"
+    target = "static"

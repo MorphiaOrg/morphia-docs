@@ -31,14 +31,15 @@ do
 	@mvn -q -U dependency:get -Dartifact=dev.morphia.morphia:${ARTIFACT}:${VERSION}:jar:javadoc \\
 	  -DremoteRepositories=${REPO} -Dtransitive=false
 
-build/site/morphia/$FOLDER/javadoc/index.html: \$(M2_PATH)/${ARTIFACT}/${VERSION}/${ARTIFACT}-${VERSION}-javadoc.jar
+build/javadoc/morphia/$FOLDER/javadoc/index.html: \$(M2_PATH)/${ARTIFACT}/${VERSION}/${ARTIFACT}-${VERSION}-javadoc.jar versions.list
 	@echo Extracting javadoc for ${VERSION}
-	@mkdir -p build/site/morphia/$FOLDER/javadoc/
+	@rm -rf build/javadoc/morphia/$FOLDER/javadoc/
+	@mkdir -p build/javadoc/morphia/$FOLDER/javadoc/
 	@unzip -DD -q -o \$(M2_PATH)/${ARTIFACT}/${VERSION}/${ARTIFACT}-${VERSION}-javadoc.jar \\
-		-d build/site/morphia/$FOLDER/javadoc/
+		-d build/javadoc/morphia/$FOLDER/javadoc/
 " >> Makefile-javadoc
 
-DOCS="$DOCS build/site/morphia/$FOLDER/javadoc/index.html"
+DOCS="$DOCS build/javadoc/morphia/$FOLDER/javadoc/index.html"
 
   # Morphia's build ships the operator reference data in the javadoc jar; the operator-table shortcode renders it.
   # Only versions whose pages use the shortcode need it, and those must have it.

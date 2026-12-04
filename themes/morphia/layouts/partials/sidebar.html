@@ -13,6 +13,11 @@
     {{ $section := .Site.GetPage $sectionPath }}
     {{ if $section }}
       {{ template "sidebar-tree" (dict "pages" $section.Pages "current" $currentPage "depth" 0) }}
+      {{/* The javadoc isn't a Hugo page: `make javadocs` unpacks it to build/javadoc, which hugo.toml mounts as static. */}}
+      <div class="sidebar-group">API Reference</div>
+      <div class="sidebar-item">
+        <a class="sidebar-link" href="{{ printf "morphia/%s/javadoc/index.html" $version | relURL }}">Javadoc</a>
+      </div>
     {{ end }}
   </nav>
 </aside>

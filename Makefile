@@ -46,13 +46,14 @@ data/versions.yaml: versions.list
 
 # ── Javadoc ───────────────────────────────────────────────────────────────────
 # Generate Makefile-javadoc from versions.list (same tool as master branch),
-# then execute it.  Javadoc is unpacked to build/site/<minor>/javadoc/ and is
-# not committed — it must be present before publishing.
+# then execute it.  Javadoc is unpacked to build/javadoc/morphia/<minor>/javadoc/
+# and is not committed.  hugo.toml mounts build/javadoc as static content, so
+# both `hugo` and `hugo server` publish it at /morphia/<minor>/javadoc/.
 
 Makefile-javadoc: versions.list bin/generate-makefile.sh
 	@bash bin/generate-makefile.sh
 
-javadocs: Makefile-javadoc
+javadocs: Makefile-javadoc .PHONY
 	@$(MAKE) -f Makefile-javadoc alldocs
 
 # ── Operator reference data ──────────────────────────────────────────────────
@@ -91,14 +92,13 @@ benchmark-data: .PHONY
 $(HUGO_OUT):
 	@mkdir -p $@
 
-site: data/versions.yaml Makefile-javadoc benchmark-data operator-data
+site: data/versions.yaml javadocs benchmark-data operator-data
 	@rm -rf $(HUGO_OUT)
 	@hugo --destination $(HUGO_OUT)
-	@$(MAKE) -f Makefile-javadoc alldocs
 	@touch $(HUGO_OUT)/.nojekyll
 	@echo "Site built → $(HUGO_OUT)"
 
-watch: data/versions.yaml benchmark-data operator-data
+watch: data/versions.yaml javadocs benchmark-data operator-data
 	@hugo server --destination $(HUGO_OUT) --bind 0.0.0.0
 
 # ── Branch guard ─────────────────────────────────────────────────────────────
@@ -134,7 +134,7 @@ publish: $(if $(_MASTER),$(GH_PAGES)/index.html push)
 
 # ── Utility ───────────────────────────────────────────────────────────────────
 clean:
-	@rm -rf $(HUGO_OUT) build/javadoc-jars versions.list Makefile-javadoc data/versions.yaml $(BENCH_JSON) data/operators
+	@rm -rf $(HUGO_OUT) build/javadoc build/javadoc-jars versions.list Makefile-javadoc data/versions.yaml $(BENCH_JSON) data/operators
 
 mrclean: clean
 	@rm -rf build $(GH_PAGES)
