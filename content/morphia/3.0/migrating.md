@@ -53,6 +53,11 @@ The recipe needs your code to compile against Morphia 2.5 so that it can see the
 Morphia version: with Maven, the recipe then updates the `morphia-core` dependency in your pom to 3.0 for you. Moving off 2.5's deprecated APIs first
 leaves less for the recipe, and you, to handle.
 
+In a Maven build, the recipe can only change Kotlin code that `rewrite-maven-plugin` can type. If your pom adds `src/main/kotlin`
+with `build-helper-maven-plugin`, a common setup, the plugin parses those files without type information, and the recipe leaves
+them unchanged while still reporting success. While you run the recipe, declare the Kotlin directories in `kotlin-maven-plugin`'s
+own `<sourceDirs>` instead, or, in a project with no Java sources, set `<sourceDirectory>src/main/kotlin</sourceDirectory>`.
+
 The recipe:
 
 - rewrites aggregations, queries and updates to the 3.0 forms, described [below](#what-the-recipe-changes)

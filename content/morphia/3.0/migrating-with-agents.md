@@ -65,7 +65,9 @@ Follow these throughout the migration. When one of them blocks a change, stop an
 ## Migrating
 
 1. **Run the recipe.** Run `dev.morphia.UpgradeToMorphia30` as described in [Running the upgrade recipe](../migrating/#running-the-upgrade-recipe).
-   It needs the project to compile against 2.5, so run it before changing the Morphia version. It handles Java sources, and most changes in Kotlin sources: see [Kotlin](#kotlin) for what it leaves.
+   It needs the project to compile against 2.5, so run it before changing the Morphia version. It handles Java sources, and most changes in Kotlin sources: see [Kotlin](#kotlin) for what it leaves. In a Maven build that
+   adds its Kotlin directories with `build-helper-maven-plugin`, change how they're declared first, as
+   [Running the upgrade recipe](../migrating/#running-the-upgrade-recipe) describes, or the recipe skips the Kotlin code.
    If the project can't run the rewrite plugin, skip this step and make its changes by hand: the catalog lists them, and a compile
    error it doesn't list goes to the [API changes table](../morphia-2.5-3.0-table/).
 2. **Review what it marked.** Where the recipe finds something it can't migrate, such as an entity listener it can't convert, it
