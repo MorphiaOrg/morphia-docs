@@ -418,7 +418,8 @@ aren't mapped, so they still need stored names. Mapping applies as long as every
 
 - Stages that filter or order documents, or add, overwrite or remove fields, keep it: `$match`, `$sort`, `$limit`, `$skip`,
   `$sample`, `$geoNear`, `$vectorSearch`, `$rankFusion`, `$scoreFusion`, `$score`, `$addFields`, `$set`, `$unset`, `$unwind`,
-  `$setWindowFields`, `$fill`, `$densify` and `$redact`. So do `$lookup` and `$graphLookup`, unless their `as` names one of the entity's properties.
+  `$setWindowFields`, `$fill`, `$densify` and `$redact`. So do `$lookup` and `$graphLookup`, unless their `as` names a property of
+  the entity or of one of its mapped subtypes.
 - After any other stage, such as `$group`, `$project`, `$replaceRoot` or `$unionWith`, filters are sent as written, `$eq` included.
 
 The input pipelines of `$rankFusion` and `$scoreFusion` are mapped the same way. Names that aren't entity fields are sent as written,
