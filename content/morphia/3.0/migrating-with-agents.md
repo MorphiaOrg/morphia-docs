@@ -2,6 +2,7 @@
 title: "Migrating with a Coding Agent"
 weight: 215
 group: "Upgrading"
+outputs: [html, markdown]
 ---
 
 This page is written for a coding agent, such as Claude Code, Copilot or Cursor, that's moving a project from Morphia 2.x to
@@ -12,10 +13,12 @@ changes that compile without complaint, and projects that can't run the rewrite 
 ## Using this page
 
 Point your agent at this page and at the [migration guide](../migrating/), which holds the before and after code for every change
-this page lists. Then ask for what you want done. For example:
+this page lists. Both pages are also served as plain Markdown, without the site's navigation, at
+`https://morphia.dev/morphia/3.0/migrating-with-agents/index.md` and `https://morphia.dev/morphia/3.0/migrating/index.md`, and the
+links between them point at those Markdown copies. Give your agent those URLs. Then ask for what you want done. For example:
 
-> Migrate this project from Morphia 2.5 to 3.0. Follow https://morphia.dev/morphia/3.0/migrating-with-agents/ and the migration
-> guide it links to. Run the OpenRewrite recipe first, then fix what's left. Stop and tell me before changing anything that affects
+> Migrate this project from Morphia 2.5 to 3.0. Follow https://morphia.dev/morphia/3.0/migrating-with-agents/index.md and the
+> migration guide it links to. Run the OpenRewrite recipe first, then fix what's left. Stop and tell me before changing anything that affects
 > stored data.
 
 Work on a branch, with everything committed, so you can review the agent's changes as a diff. The rest of this page speaks to the
@@ -108,7 +111,7 @@ it, and the guide says what to check.
 | `morphia.query-factory`, `queryFactory(..)`, a class implementing `QueryFactory` or extending `DefaultQueryFactory`, `MorphiaConfig.legacy()` | Judgment: custom factories aren't supported; reproduce what yours did through public API, or report it. `legacy()` still applies the legacy mapping settings but no longer switches queries to the legacy API, so its queries need the criteria changes below | [Criteria queries](../migrating/#criteria-queries) |
 | `DatastoreImpl` | Judgment: it was internal in 2.5 too. The recipe changes it to 3.0's implementation class, which is also internal. Use `Datastore` instead, and report any call that only the implementation class has | [Keys, `AdvancedDatastore` and `InsertOptions`](../migrating/#keys-advanceddatastore-and-insertoptions) |
 | `MapperOptions.Builder` `autoImportModels(..)`, `cacheClassLookups(..)`, `isCacheClassLookups()`, `disableEmbeddedIndexes(..)`; `MorphiaConfig.autoImportModels(..)` | Recipe removes them; mechanical: remove them, since 3.0 has no such settings. 3.0 maps the entities in the configured `packages` when the datastore is created, which covers what `autoImportModels` did |
-| `uuidRepresentation(..)`, `morphia.uuid-representation`, `Morphia.createDatastore("db", options)` without a client | Mechanical: 3.0 always takes a `MongoClient` from you, and the UUID representation is a setting of that client. Create the client with `MongoClientSettings.builder().uuidRepresentation(..)`, keeping the representation 2.5 used (`STANDARD` by default), since it decides how stored UUIDs are read. In 2.5 the setting applied only when Morphia created the client | [MapperOptions removed](../migrating/#mapperoptions-removed) | [MapperOptions removed](../migrating/#mapperoptions-removed) |
+| `uuidRepresentation(..)`, `morphia.uuid-representation`, `Morphia.createDatastore("db", options)` without a client | Mechanical: 3.0 always takes a `MongoClient` from you, and the UUID representation is a setting of that client. Create the client with `MongoClientSettings.builder().uuidRepresentation(..)`, keeping the representation 2.5 used (`STANDARD` by default), since it decides how stored UUIDs are read. In 2.5 the setting applied only when Morphia created the client | [MapperOptions removed](../migrating/#mapperoptions-removed) |
 | `MorphiaCodecProvider.getPropertyCodecProviders()` | Recipe renames it to `propertyCodecProviders()` | [Listeners and codecs](../migrating/#listeners-and-codecs) |
 | `AdvancedDatastore` | Mechanical | [Keys, `AdvancedDatastore` and `InsertOptions`](../migrating/#keys-advanceddatastore-and-insertoptions) |
 

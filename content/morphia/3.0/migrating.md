@@ -2,6 +2,7 @@
 title: "Migration"
 weight: 210
 group: "Upgrading"
+outputs: [html, markdown]
 ---
 
 ## Migrating to 3.0
