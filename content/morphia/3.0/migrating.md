@@ -408,6 +408,31 @@ mapped in.
 The order doesn't change which documents an `$in` matches. It shows only where code compares query documents as text, such as a test
 asserting on a logged or explained query.
 
+### Field names in aggregation filters
+
+In 2.x an aggregation mapped entity field names to their stored names only in `$eq` filters, and only in a `$match` that was the
+pipeline's first stage. Any other filter was sent as written, so `match(gte("year", 2000))` on a field stored as `release_year`
+matched nothing. 3.0 maps every filter in `$match`, in `$geoNear`'s `query` and in `$vectorSearch`'s `filter` and `parentFilter`,
+the way a query does, converting values such as references along with the names. As in a query, the filters inside an `$elemMatch`
+aren't mapped, so they still need stored names. Mapping applies as long as every stage before the filter keeps the entity's shape:
+
+- Stages that filter or order documents, or add, overwrite or remove fields, keep it: `$match`, `$sort`, `$limit`, `$skip`,
+  `$sample`, `$geoNear`, `$vectorSearch`, `$rankFusion`, `$scoreFusion`, `$score`, `$addFields`, `$set`, `$unset`, `$unwind`,
+  `$setWindowFields`, `$fill`, `$densify` and `$redact`. So do `$lookup` and `$graphLookup`, unless their `as` names a property of
+  the entity or of one of its mapped subtypes.
+- After any other stage, such as `$group`, `$project`, `$replaceRoot` or `$unionWith`, filters are sent as written, `$eq` included.
+
+The input pipelines of `$rankFusion` and `$scoreFusion` are mapped the same way. Names that aren't entity fields are sent as written,
+and so is a stored name. A filter on a field that `$addFields` or `$set` redefined is still mapped as the entity's field.
+Things to check:
+
+- A filter that used an entity field name in one of these stages, outside an `$elemMatch`, now matches what it was meant to. If code
+  worked around the old behavior for such a filter, for example by filtering in Java afterwards, the workaround can go. Keep stored
+  names inside `$elemMatch`.
+- A filter on a path through a `@Reference` property, such as `gt("author.age", 40)`, now throws a `ValidationException`, as it does
+  in a query. After a `$lookup` that writes the referenced documents over the property, the filter is sent as written and matches
+  them.
+
 ### Legacy query, update and aggregation APIs
 
 3.0 removes the query, update and aggregation APIs that 2.0 replaced. They were deprecated throughout 2.x, and the recipe can't
