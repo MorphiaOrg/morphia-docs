@@ -12,4 +12,5 @@ gh_pages/
 /data/versions.yaml
 /.hugo_build.lock
 /data/benchmarks.json
+/data/operators/
 /.superpowers/brainstorm/
