@@ -30,27 +30,21 @@ Any changes to be made within the transaction should be made using this
 Once the lambda returns, the transaction is automatically committed and the session closed.
 If you need access to server session or the transaction, there are methods on `MorphiaSession` to return either of those.
 
-Of course, it's not always possible to wrap things up neatly inside a lambda so let's take a look at more hands on approach:
+## Sessions without a transaction
+
+`withSession(..)` runs a lambda with a session but doesn't start a transaction. Use it when you need a session on its own, such as a
+causally consistent session whose reads see its own earlier writes:
 
 ```java
-MorphiaSession session = datastore.startSession();
-session.startTransaction();
-User user = new User("jimbo", "jimhalpert@dundermifflin.com");
-user.setHomeAddress(new Address("123 Paper Lane", "Scranton", "PA", "18510"));
-session.save(user);
-session.commitTransaction();
-session.close();
+User user = datastore.withSession(ClientSessionOptions.builder().causallyConsistent(true).build(), (session) -> {
+    session.save(new User("jimbo", "jimhalpert@dundermifflin.com"));
+    return session.find(User.class).filter(eq("name", "jimbo")).first();
+});
 ```
 
-This is essentially the same logic as above but now we're manually managing the transactional boundaries.  `MorphiaSession` is also
-`AutoCloseable` so you could wrap the entire block in a `try-with-resources` block and let that manage the session boundary for you:
+For that guarantee to hold through a failover, also use `majority` read and write concerns, as MongoDB's
+[causal consistency](https://www.mongodb.com/docs/manual/core/causal-consistency-read-write-concerns/) documentation explains.
 
-```java
-try(MorphiaSession session = datastore.startSession()) {
-    session.startTransaction();
-    User user = new User("jimbo", "jimhalpert@dundermifflin.com");
-    user.setHomeAddress(new Address("123 Paper Lane", "Scranton", "PA", "18510"));
-    session.save(user);
-    session.commitTransaction();
-}
-```
+The session closes when the lambda returns or throws. You can also start, commit and abort transactions on the session yourself
+inside the lambda, if `withTransaction()`'s automatic commit and retry don't suit you. A transaction still open when the lambda ends is
+aborted when the session closes.

@@ -114,6 +114,7 @@ it, and the guide says what to check.
 | `uuidRepresentation(..)`, `morphia.uuid-representation`, `Morphia.createDatastore("db", options)` without a client | Mechanical: 3.0 always takes a `MongoClient` from you, and the UUID representation is a setting of that client. Create the client with `MongoClientSettings.builder().uuidRepresentation(..)`, keeping the representation 2.5 used (`STANDARD` by default), since it decides how stored UUIDs are read. In 2.5 the setting applied only when Morphia created the client | [MapperOptions removed](../migrating/#mapperoptions-removed) |
 | `MorphiaCodecProvider.getPropertyCodecProviders()` | Recipe renames it to `propertyCodecProviders()` | [Listeners and codecs](../migrating/#listeners-and-codecs) |
 | `AdvancedDatastore` | Mechanical | [Keys, `AdvancedDatastore` and `InsertOptions`](../migrating/#keys-advanceddatastore-and-insertoptions) |
+| `datastore.startSession()`, `startSession(options)` | Judgment: use `withTransaction(..)` if the block ran one transaction it committed at the end, otherwise `withSession(..)`; check that the moved block doesn't reassign local variables, and that a `withTransaction` body is safe to run more than once | [Removed `Datastore` methods](../migrating/#removed-datastore-methods) |
 
 ### Queries
 
