@@ -24,11 +24,13 @@ here, mapped the same way a query's results are.
 Set the change stream's options on the iterable before iterating it:
 
 ```java
-datastore.watch(User.class)
-    .fullDocument(FullDocument.UPDATE_LOOKUP)
-    .batchSize(100)
-    .maxAwaitTime(5, TimeUnit.SECONDS)
-    .cursor();
+try (MongoChangeStreamCursor<ChangeStreamDocument<User>> cursor = datastore.watch(User.class)
+        .fullDocument(FullDocument.UPDATE_LOOKUP)
+        .batchSize(100)
+        .maxAwaitTime(5, TimeUnit.SECONDS)
+        .cursor()) {
+    // ...
+}
 ```
 
 `fullDocument()` and `fullDocumentBeforeChange()` choose whether update events carry the document and its earlier version.
@@ -36,7 +38,8 @@ datastore.watch(User.class)
 
 ## Resuming
 
-The cursor gives the resume token of the last event it returned.
+The cursor's `getResumeToken()` gives the token to resume from: the last event it returned, or a later point in the stream the server
+reported after a batch.
 Keep it, and pass it to `resumeAfter()` (or `startAfter()`) to pick the stream up where it left off:
 
 ```java
@@ -61,13 +64,17 @@ They see the events, not the stored documents, so a filter names the event's fie
 Morphia sends those names as given:
 
 ```java
-datastore.watch(User.class, match(eq("operationType", "update")))
-    .fullDocument(FullDocument.UPDATE_LOOKUP)
-    .cursor();
+try (MongoChangeStreamCursor<ChangeStreamDocument<User>> cursor = datastore
+        .watch(User.class, match(eq("operationType", "update")))
+        .fullDocument(FullDocument.UPDATE_LOOKUP)
+        .cursor()) {
+    // ...
+}
 ```
 
-The server accepts only some stages here: `$match`, `$project`, `$addFields`, `$set`, `$unset`, `$replaceRoot`, `$replaceWith` and
-`$redact`.
+The server accepts only some stages here, such as `$match`, `$project`, `$addFields`, `$set`, `$unset`, `$replaceRoot`,
+`$replaceWith` and `$redact`. See the server's [change stream docs](https://www.mongodb.com/docs/manual/changeStreams/#modify-change-stream-output)
+for the full list.
 
 ## Sessions
 
