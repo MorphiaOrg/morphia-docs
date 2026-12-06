@@ -29,30 +29,12 @@ Any changes to be made within the transaction should be made using this
 Once the lambda returns, the transaction is automatically committed and the session closed.
 If you need access to server session or the transaction, there are methods on `MorphiaSession` to return either of those.
 
-## Sessions without a transaction
-
-`withSession(..)`, added in 2.4.22, runs a lambda with a session but doesn't start a transaction. Use it when you need a session on its own, such as a
-causally consistent session whose reads see its own earlier writes:
-
-```java
-User user = datastore.withSession(ClientSessionOptions.builder().causallyConsistent(true).build(), (session) -> {
-    session.save(new User("jimbo", "jimhalpert@dundermifflin.com"));
-    return session.find(User.class).filter(eq("name", "jimbo")).first();
-});
-```
-
-For that guarantee to hold through a failover, also use `majority` read and write concerns, as MongoDB's
-[causal consistency](https://www.mongodb.com/docs/manual/core/causal-consistency-read-write-concerns/) documentation explains.
-
-The session closes when the lambda returns or throws. You can also start, commit and abort transactions on the session yourself
-inside the lambda, if `withTransaction()`'s automatic commit and retry don't suit you. A transaction still open when the lambda ends is
-aborted when the session closes.
-
 ## Managing the session yourself
 
 {{< admonition type="warning" title="Deprecated" >}}
-`startSession()` and `startSession(ClientSessionOptions)` are deprecated as of 2.4.22 and removed in 3.0. Use `withTransaction(..)` for
-a transaction, or `withSession(..)` for a session that manages its own transactions or needs none. Both close the session for you.
+`startSession()` and `startSession(ClientSessionOptions)` are deprecated as of 2.4.22 and removed in 3.0. Use `withTransaction(..)`
+for a transaction: it starts, commits and retries the transaction and closes the session for you. If you need a session without a
+transaction, keep using `startSession()` until you move to 3.0, which adds `withSession(..)` for that.
 {{< /admonition >}}
 
 Of course, it's not always possible to wrap things up neatly inside a lambda so let's take a look at more hands on approach:
