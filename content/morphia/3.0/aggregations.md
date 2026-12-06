@@ -85,6 +85,37 @@ Because there may be existing data in the collection, we need to instruct the op
 In this example, when documents matching we're choosing to replace them and when they don't we're instructing the operation to insert the
 new documents in to the collection.  Other options are defined on `com.mongodb.client.model.MergeOptions` type defined by the Java driver.
 
+## Database-level Aggregations
+
+Some stages don't read a collection at all. `$documents` builds its input from literal documents, and `$currentOp` and
+`$listLocalSessions` report on the server. MongoDB runs these as a database-level aggregation (`{aggregate: 1}`); run on a
+collection, the server rejects them (for `$documents`: "'$documents' can only be run with {aggregate: 1}").
+
+`Datastore.aggregateDatabase()` starts such a pipeline. It takes the type to map the results to and the usual
+`AggregationOptions`, and runs on the datastore's database unless the options name another:
+
+```java
+List<Document> results = datastore.aggregateDatabase(Document.class, aggregationOptions())
+    .pipeline(documents(document("x", 10), document("x", 2), document("x", 5)),
+        match(gt("x", 4)))
+    .iterator()
+    .toList();
+```
+
+To run on another database, name it with `AggregationOptions.database()`. `$currentOp`, for example, runs on `admin`:
+
+```java
+List<Document> operations = datastore.aggregateDatabase(Document.class, aggregationOptions().database("admin"))
+    .pipeline(currentOp().allUsers(true).idleSessions(true),
+        match(eq("type", "idleSession")))
+    .iterator()
+    .toList();
+```
+
+Results are mapped to the target type just as a collection aggregation's are. A database-level aggregation has no source
+collection, so `AggregationOptions.collection()` can't be set on one (and a collection aggregation rejects `database()`), and filters in its stages are sent with the field
+names as written rather than mapped from an entity's properties.
+
 ## Supported Operators
 Every effort is made to provide 100% coverage of all the operators offered by MongoDB. A select handful of operators have been excluded
 for reasons of suitability in Morphia.  In short, some operators just don't make sense in Morphia.  The supported operators are listed
