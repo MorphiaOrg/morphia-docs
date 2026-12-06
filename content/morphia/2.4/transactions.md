@@ -33,8 +33,8 @@ If you need access to server session or the transaction, there are methods on `M
 
 {{< admonition type="warning" title="Deprecated" >}}
 `startSession()` and `startSession(ClientSessionOptions)` are deprecated as of 2.4.22 and removed in 3.0. Use `withTransaction(..)`
-for a transaction: it starts, commits and retries the transaction and closes the session for you. If you need a session without a
-transaction, keep using `startSession()` until you move to 3.0, which adds `withSession(..)` for that.
+for a transaction: it starts, commits and retries the transaction and closes the session for you. The replacement for a session without a
+transaction will be in 3.0.
 {{< /admonition >}}
 
 Of course, it's not always possible to wrap things up neatly inside a lambda so let's take a look at more hands on approach:
