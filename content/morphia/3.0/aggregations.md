@@ -92,7 +92,7 @@ Some stages don't read a collection at all. `$documents` builds its input from l
 collection, the server rejects them (for `$documents`: "'$documents' can only be run with {aggregate: 1}").
 
 `Datastore.aggregateDatabase()` starts such a pipeline. It takes the type to map the results to and the usual
-`AggregationOptions`, and runs on the datastore's database:
+`AggregationOptions`, and runs on the datastore's database unless the options name another:
 
 ```java
 List<Document> results = datastore.aggregateDatabase(Document.class, aggregationOptions())
@@ -102,10 +102,10 @@ List<Document> results = datastore.aggregateDatabase(Document.class, aggregation
     .toList();
 ```
 
-To run on another database, pass its name first. `$currentOp`, for example, runs on `admin`:
+To run on another database, name it with `AggregationOptions.database()`. `$currentOp`, for example, runs on `admin`:
 
 ```java
-List<Document> operations = datastore.aggregateDatabase("admin", Document.class, aggregationOptions())
+List<Document> operations = datastore.aggregateDatabase(Document.class, aggregationOptions().database("admin"))
     .pipeline(currentOp().allUsers(true).idleSessions(true),
         match(eq("type", "idleSession")))
     .iterator()
@@ -113,7 +113,7 @@ List<Document> operations = datastore.aggregateDatabase("admin", Document.class,
 ```
 
 Results are mapped to the target type just as a collection aggregation's are. A database-level aggregation has no source
-collection, so `AggregationOptions.collection()` can't be set on one, and filters in its stages are sent with the field
+collection, so `AggregationOptions.collection()` can't be set on one (and a collection aggregation rejects `database()`), and filters in its stages are sent with the field
 names as written rather than mapped from an entity's properties.
 
 ## Supported Operators
