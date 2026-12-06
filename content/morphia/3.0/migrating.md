@@ -211,6 +211,42 @@ matching setting is on. All three are off by default:
 
 The recipe removes calls to all three. Removing the call doesn't turn the setting on, so if you relied on any of these, set it in your [configuration](../configuration/).
 
+`startSession()` and `startSession(ClientSessionOptions)` were deprecated in 2.4.22 and 2.5.4 and are gone in 3.0. Both left the
+caller to commit or abort the transaction and close the session. The recipe doesn't change them, since moving a block into a lambda
+can need changes it can't make safely, such as to local variables the block reassigns. Replace each use with one of:
+
+- `withTransaction(..)`, when the session ran one transaction that you committed at the end. Morphia starts, commits and retries the
+  transaction and closes the session.
+- `withSession(..)`, when you manage transactions yourself or use the session without one. Morphia closes the session; anything inside
+  the lambda stays yours to handle.
+
+```java
+// 2.5
+try (MorphiaSession session = datastore.startSession()) {
+    session.startTransaction();
+    session.save(user);
+    session.commitTransaction();
+}
+
+// 3.0
+datastore.withTransaction(session -> session.save(user));
+```
+
+```kotlin
+// 2.5
+datastore.startSession().use { session ->
+    session.startTransaction()
+    session.save(user)
+    session.commitTransaction()
+}
+
+// 3.0
+datastore.withTransaction { session -> session.save(user) }
+```
+
+`withTransaction` retries the whole lambda when the server reports a transient transaction error, so keep side effects outside the
+database, such as sending a message, out of it. See [Transactions](../transactions/).
+
 #### Moved and renamed types
 
 | 2.5                                          | 3.0                                       |
