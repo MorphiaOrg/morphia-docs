@@ -18,6 +18,9 @@ datastore.find(Invoice.class, new FindOptions().sort(ascending(InvoiceCriteria.o
          .iterator();
 ```
 
+Criteria classes are optional. Nothing in Morphia requires them, field-name strings work everywhere they always have, and you
+can use them for some paths and plain strings for others.
+
 The classes are generated while your entities compile. Rename or remove a property and every use of its accessor stops compiling.
 `path()` returns a plain `String`, so it goes anywhere Morphia takes a field name: filters, updates, sorts, projections, index
 definitions built in code, and aggregation stages and expressions.
