@@ -863,11 +863,29 @@ away with `MapperOptions`, so register conventions with `ServiceLoader`: list th
 A custom `DiscriminatorFunction` overrides `compute(Class<?> type)`, which receives the entity's class, instead of
 `compute(EntityModelBuilder)`. Register it with `MorphiaConfig.discriminator(..)`.
 
+### Critter criteria classes
+
+The standalone critter plugin (`dev.morphia.critter`) generated a `<Entity>Criteria` class per entity, with filter and update
+operators on the end of each chain. Morphia 3.0 generates classes of the same names with an annotation processor in the
+`morphia-critter` artifact (see [Criteria Classes](../criteria/)), with these differences:
+
+* A chain ends in `.path()`, which returns the field name. There are no operators on the chain: `InvoiceCriteria.total().gt(100)`
+  becomes `gt(InvoiceCriteria.total().path(), 100)`, and `PersonCriteria.age().inc()` becomes `inc(PersonCriteria.age().path())`.
+* `path()` returns the name the property is stored under, where it used to return the Java name.
+* The `String` constants (`InvoiceCriteria.id`) are gone. Use `InvoiceCriteria.id().path()`, or the literal where a compile-time
+  constant is needed.
+* The classes live in the entity's package, not in a `criteria` subpackage or a configured `criteriaPackage`.
+* Remove the old plugin from the build and list `morphia-critter` under the compiler's annotation processor path instead.
+
+The feature is experimental in 3.0.
+
 ### Experimental features
 
 Sharding (`@ShardKeys`, `@ShardKey`, `@ShardOptions` and `Datastore.shardCollections()`), external types (`@ExternalEntity` and
 `@IdField`) and Morphia's configuration (`MorphiaConfig`) are no longer experimental. Their APIs now follow the same compatibility rules
 as the rest of Morphia's public API.
+
+[Criteria classes](../criteria/) are new in 3.0 and experimental.
 
 The items that remain experimental are grouped by feature, and the javadoc notice on each one names the feature it belongs to. A feature
 leaves experimental status as a whole, so every item that names it graduates in the same release.
