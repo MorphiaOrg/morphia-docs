@@ -863,11 +863,32 @@ away with `MapperOptions`, so register conventions with `ServiceLoader`: list th
 A custom `DiscriminatorFunction` overrides `compute(Class<?> type)`, which receives the entity's class, instead of
 `compute(EntityModelBuilder)`. Register it with `MorphiaConfig.discriminator(..)`.
 
+### Critter criteria classes
+
+This only concerns projects that used the standalone critter plugin (`dev.morphia.critter`), which generated a
+`<Entity>Criteria` class per entity with filter and update operators on the end of each chain. That plugin doesn't work with
+Morphia 3.0, so its generated classes have to go. Nothing else in a migration calls for criteria classes.
+
+The replacement that needs nothing new is the field name itself: `InvoiceCriteria.total().gt(100)` becomes `gt("total", 100)`,
+`PersonCriteria.age().inc()` becomes `inc("age")`, and a `String` constant such as `InvoiceCriteria.id` becomes its value.
+
+If you'd rather keep generated paths, Morphia 3.0 has its own [criteria classes](../criteria/). They are optional and
+experimental, and they differ from the old ones:
+
+* A chain ends in `.path()`, which returns the field name, and has no operators: `gt(InvoiceCriteria.total().path(), 100)`.
+* `path()` returns the name the property is stored under, where it used to return the Java name.
+* There are no `String` constants.
+* The classes live in the entity's package, not in a `criteria` subpackage or a configured `criteriaPackage`.
+* They come from an annotation processor in the `morphia-critter` artifact, listed under the compiler's annotation processor
+  path, not from a plugin goal.
+
 ### Experimental features
 
 Sharding (`@ShardKeys`, `@ShardKey`, `@ShardOptions` and `Datastore.shardCollections()`), external types (`@ExternalEntity` and
 `@IdField`) and Morphia's configuration (`MorphiaConfig`) are no longer experimental. Their APIs now follow the same compatibility rules
 as the rest of Morphia's public API.
+
+[Criteria classes](../criteria/) are new in 3.0, optional and experimental.
 
 The items that remain experimental are grouped by feature, and the javadoc notice on each one names the feature it belongs to. A feature
 leaves experimental status as a whole, so every item that names it graduates in the same release.

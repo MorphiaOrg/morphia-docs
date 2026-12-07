@@ -36,5 +36,7 @@ If your project uses
 This module should support any
 `ReadWriteProperty` type but is only currently tested against the `notNull()` case.
 
+[Criteria classes](../criteria/#kotlin) are generated for Kotlin entities through kapt.
+
 All that is needed to enable this more targeted support is to simply add the new dependency to your project as shown above and it should magically "Just Work&#8482;".
 If you find something that doesn't work in your Kotlin project, please file an [issue](../issues-help/).

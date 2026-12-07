@@ -9,6 +9,9 @@ Without the plugin, Morphia generates the same models at each JVM startup.
 
 The plugin is optional; where runtime generation works, it produces identical results.  It is recommended to use the plugin, however, and it is required to get critter models when your entities live outside Morphia's class loader or module (see [Class loaders and modules](#class-loaders-and-modules)).
 
+The same artifact also holds the annotation processor that generates [criteria classes](../criteria/). That is set up in the
+compiler, not through this plugin, and neither needs the other.
+
 ## Why use it?
 
 | Without plugin (runtime generation) | With plugin (AOT generation) |
