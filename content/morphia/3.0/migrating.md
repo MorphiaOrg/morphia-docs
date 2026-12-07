@@ -444,6 +444,17 @@ mapped in.
 The order doesn't change which documents an `$in` matches. It shows only where code compares query documents as text, such as a test
 asserting on a logged or explained query.
 
+### Find options in `explain()`
+
+`query.explain()` now explains the find that `iterator()` runs. It applies the query's `FindOptions`: sort, limit, skip, projection,
+hint, collation and the rest. In 2.x it applied only the options that choose where the query runs (the collection, read preference
+and read concern) and explained the bare filter, so the plan could differ from the one the server used for the real query: a hinted
+index, a sort stage or a limit didn't show up.
+
+Nothing changes in what a query returns. The difference shows only where code reads the explain output, for example a test
+asserting on the winning plan or on the number of documents examined: with a sort, limit or hint in the options, those can now
+differ from what 2.x reported.
+
 ### Field names in aggregation filters
 
 In 2.x an aggregation mapped entity field names to their stored names only in `$eq` filters, and only in a `$match` that was the
