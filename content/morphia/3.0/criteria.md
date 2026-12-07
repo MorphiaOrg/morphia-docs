@@ -87,8 +87,9 @@ each property is a method named for the property, and the chain follows the docu
 
 * A property whose type is another mapped type continues the chain with that type's properties.
 * A collection or array of a mapped type continues straight to the element's properties, the way MongoDB reads `addresses.c`.
-  `at(index)`, `matched()`, `each()` and `filtered(identifier)` add an index or one of the positional operators first. The
-  positional operators only mean something in an update.
+  `at(index)`, `matched()`, `each()` and `filtered(identifier)` add an index or one of the positional operators first.
+  `each()` and `filtered(..)` only mean something in an update. `matched()` does in an update, and in a projection when it ends
+  the path: `InvoiceCriteria.addresses().matched().path()` projects the array element the query matched.
 * A map needs `key(..)` before the chain can continue.
 * Only one level of collection or map is followed. A `List<List<Address>>` or `Map<String, List<Address>>` ends the chain.
 * A `@Reference` property ends the chain: MongoDB can't query through a reference.
@@ -121,8 +122,9 @@ The naming strategy and the property discovery mode are the two settings the bui
 | Naming strategy | `morphia.property-naming` | `-Amorphia.propertyNaming=snakeCase` |
 | Property discovery | `morphia.property-discovery` | `-Amorphia.propertyDiscovery=methods` |
 
-The compiler prints a note saying which values it used and where they came from. Settings made any other way (in code, system
-properties, environment variables) aren't visible to the build; if you set the naming strategy that way, pass it as the compiler
+The compiler prints a note saying which values it used and where they came from. Settings made any other way aren't visible to
+the build: in code, in system properties or environment variables, or through a configuration profile (a `%dev.`-prefixed key,
+or a profile's own file). If you set the naming strategy or the discovery mode in one of those ways, pass it as the compiler
 option as well. A custom `NamingStrategy` class has to be on the annotation processor path, already compiled.
 
 With no naming strategy configured, names are left as they are, which is Morphia's default.
