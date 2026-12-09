@@ -455,6 +455,30 @@ Nothing changes in what a query returns. The difference shows only where code re
 asserting on the winning plan or on the number of documents examined: with a sort, limit or hint in the options, those can now
 differ from what 2.x reported.
 
+### Flags on regex patterns
+
+A `java.util.regex.Pattern` passed to `Filters.regex(field, pattern)`, or to `pattern(..)` on `regexMatch`, `regexFind` and
+`regexFindAll`, now keeps its flags: `Pattern.compile("pic", Pattern.CASE_INSENSITIVE)` is sent with the `i` option. 2.x sent only
+the pattern's text and dropped the flags, so such a filter matched case-sensitively unless you also called `options("i")`.
+
+Options you set yourself, with `options(..)` or with `caseInsensitive()` and its siblings on a filter, are added to the pattern's
+flags. A query whose pattern carries flags can now match documents it didn't in 2.x.
+
+MongoDB has regex options for five of Java's flags: `CASE_INSENSITIVE`, `MULTILINE`, `DOTALL`, `COMMENTS` and `UNICODE_CASE` (the
+`i`, `m`, `s`, `x` and `u` options). Morphia rejects a pattern compiled with any other flag (`LITERAL`, `UNIX_LINES`, `CANON_EQ` or
+`UNICODE_CHARACTER_CLASS`) with an `IllegalArgumentException` naming the flag, thrown by `Filters.regex(field, pattern)` or
+`pattern(..)` itself, before any query runs. In 2.x such a pattern ran with the flag ignored. Remove the flag, or express it in
+the pattern's text: `Pattern.quote(text)` in place of `LITERAL`, for example.
+
+Only flags passed to `Pattern.compile` become options. Flags written inside the regex, such as `P(?i)IC`, stay in its text,
+where the server applies them to their part of the pattern, and Morphia doesn't check them. 2.x sent them the same way. A flag
+that is both passed to `Pattern.compile` and turned on inside the regex can't be told apart from the inline one and isn't sent:
+use `options(..)` or `caseInsensitive()` for it.
+
+The same goes for option letters passed to `options(..)` on a regex filter or on `regexMatch`, `regexFind` and `regexFindAll`:
+any letter other than `i`, `m`, `s`, `x` and `u` throws an `IllegalArgumentException` naming it. In 2.x such letters were sent,
+and the server failed the query with error 51108. A `null` or empty string still means no options.
+
 ### Field names in aggregation filters
 
 In 2.x an aggregation mapped entity field names to their stored names only in `$eq` filters, and only in a `$match` that was the
