@@ -679,9 +679,9 @@ The recipe's `LogicalFilterAdd` step folds `Filters.and().add(..)` chains into t
 
 Other changes:
 
-- `SystemVariables` constants, such as `ROOT`, `CURRENT` and `NOW`, are `String`s rather than `Expression`s. Methods that take an
-  `Object`, which most stages and expressions do, accept them as they are. A few methods still take only an `Expression`, such as
-  `ReplaceRoot.field(..)` and `Merge.let(..)`, and can't take a system variable in 3.0.
+- `SystemVariables` constants, such as `ROOT`, `CURRENT` and `NOW`, are `String`s rather than `Expression`s. The stage and expression
+  methods that can use a system variable take an `Object` and accept the constants as they are, including `ReplaceRoot.field(..)`,
+  `Merge.let(..)` and `Redact.redact(..)`.
 - `WindowExpressions.shift(Expression, long, Expression)` takes `Object` for the output and default, and there's a new
   `shift(output, by)` for when you don't need a default.
 - `AccumulatorExpressions.accumulator(..)` takes a `List<Object>` for the arguments passed to the accumulate function, and
