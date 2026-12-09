@@ -455,6 +455,17 @@ Nothing changes in what a query returns. The difference shows only where code re
 asserting on the winning plan or on the number of documents examined: with a sort, limit or hint in the options, those can now
 differ from what 2.x reported.
 
+### Flags on regex patterns
+
+A `java.util.regex.Pattern` passed to `Filters.regex(field, pattern)`, or to `pattern(..)` on `regexMatch`, `regexFind` and
+`regexFindAll`, now keeps its flags: `Pattern.compile("pic", Pattern.CASE_INSENSITIVE)` is sent with the `i` option. 2.x sent only
+the pattern's text and dropped the flags, so such a filter matched case-sensitively unless you also called `options("i")`.
+
+Options you set yourself, with `options(..)` or with `caseInsensitive()` and its siblings on a filter, are added to the pattern's
+flags. A query whose pattern carries flags can now match documents it didn't in 2.x. The server accepts the `i`, `m`, `s`, `x`
+and `u` options (`CASE_INSENSITIVE`, `MULTILINE`, `DOTALL`, `COMMENTS` and `UNICODE_CASE`), and rejects a query whose pattern was
+compiled with a flag it has no option for, such as `LITERAL` or `UNIX_LINES`.
+
 ### Field names in aggregation filters
 
 In 2.x an aggregation mapped entity field names to their stored names only in `$eq` filters, and only in a `$match` that was the
