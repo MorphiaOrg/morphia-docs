@@ -470,6 +470,11 @@ MongoDB has regex options for five of Java's flags: `CASE_INSENSITIVE`, `MULTILI
 `pattern(..)` itself, before any query runs. In 2.x such a pattern ran with the flag ignored. Remove the flag, or express it in
 the pattern's text: `Pattern.quote(text)` in place of `LITERAL`, for example.
 
+Only flags passed to `Pattern.compile` become options. Flags written inside the regex, such as `P(?i)IC`, stay in its text,
+where the server applies them to their part of the pattern, and Morphia doesn't check them. 2.x sent them the same way. A flag
+that is both passed to `Pattern.compile` and turned on inside the regex can't be told apart from the inline one and isn't sent:
+use `options(..)` or `caseInsensitive()` for it.
+
 The same goes for option letters passed to `options(..)` on a regex filter or on `regexMatch`, `regexFind` and `regexFindAll`:
 any letter other than `i`, `m`, `s`, `x` and `u` throws an `IllegalArgumentException` naming it. In 2.x such letters were sent,
 and the server failed the query with error 51108. A `null` or empty string still means no options.
