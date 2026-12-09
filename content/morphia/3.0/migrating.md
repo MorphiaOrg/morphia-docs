@@ -885,7 +885,9 @@ away with `MapperOptions`, so register conventions with `ServiceLoader`: list th
 `PrePersistListener`, so its `prePersist(Object, Document, Mapper)` is now `prePersist(Object, Datastore)`.
 
 A custom `DiscriminatorFunction` overrides `compute(Class<?> type)`, which receives the entity's class, instead of
-`compute(EntityModelBuilder)`. Register it with `MorphiaConfig.discriminator(..)`.
+`compute(EntityModelBuilder)`, and must be `public`. The recipe makes this change when the method uses the builder only for
+`builder.type()`. It marks the method for you to finish by hand when the body uses more of the builder, already refers to something
+named `type`, or holds a nested class. Register the function with `MorphiaConfig.discriminator(..)`.
 
 ### Critter criteria classes
 
