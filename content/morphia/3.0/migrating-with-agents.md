@@ -167,7 +167,7 @@ it, and the guide says what to check.
 | `createAggregation(..)`, `AggregationPipeline`, `dev.morphia.aggregation.Group`, `Accumulator`, `Projection`, `GeoNearBuilder`, `BucketOptions`, `BucketAutoOptions`, `BucketAutoOptions.Granularity` | Judgment: rewrite each stage | [The pre-2.0 aggregation pipeline](../migrating/#the-pre-20-aggregation-pipeline) |
 | `new Group()`, `new Match()`, or any other constructor of a stage or `expressions.impls` class | Mechanical: use the factory | [Use the static factories instead of constructors](../migrating/#use-the-static-factories-instead-of-constructors) |
 | `accumulator(..)` or `AccumulatorExpression.initArgs(..)` arguments held in a `List<Expression>`, `WindowExpressions.shift(..)` | Mechanical | [Changed signatures](../migrating/#changed-signatures) |
-| `SystemVariables` constants, such as `ROOT` or `NOW` | Mechanical where the method takes an `Object`; judgment where it takes only an `Expression`, such as `ReplaceRoot.field(..)` or `Merge.let(..)`, which can't take one in 3.0: report it if there's no other way to write the stage | [Changed signatures](../migrating/#changed-signatures) |
+| `SystemVariables` constants, such as `ROOT` or `NOW` | Mechanical: the constants are `String`s, and the stage and expression methods that can use one take an `Object`, so the call compiles unchanged | [Changed signatures](../migrating/#changed-signatures) |
 
 ### Mapping and annotations
 
