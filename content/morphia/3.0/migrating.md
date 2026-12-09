@@ -462,9 +462,13 @@ A `java.util.regex.Pattern` passed to `Filters.regex(field, pattern)`, or to `pa
 the pattern's text and dropped the flags, so such a filter matched case-sensitively unless you also called `options("i")`.
 
 Options you set yourself, with `options(..)` or with `caseInsensitive()` and its siblings on a filter, are added to the pattern's
-flags. A query whose pattern carries flags can now match documents it didn't in 2.x. The server accepts the `i`, `m`, `s`, `x`
-and `u` options (`CASE_INSENSITIVE`, `MULTILINE`, `DOTALL`, `COMMENTS` and `UNICODE_CASE`), and rejects a query whose pattern was
-compiled with a flag it has no option for, such as `LITERAL` or `UNIX_LINES`.
+flags. A query whose pattern carries flags can now match documents it didn't in 2.x.
+
+MongoDB has regex options for five of Java's flags: `CASE_INSENSITIVE`, `MULTILINE`, `DOTALL`, `COMMENTS` and `UNICODE_CASE` (the
+`i`, `m`, `s`, `x` and `u` options). Morphia rejects a pattern compiled with any other flag (`LITERAL`, `UNIX_LINES`, `CANON_EQ` or
+`UNICODE_CHARACTER_CLASS`) with an `IllegalArgumentException` naming the flag, thrown by `Filters.regex(field, pattern)` or
+`pattern(..)` itself, before any query runs. In 2.x such a pattern ran with the flag ignored. Remove the flag, or express it in
+the pattern's text: `Pattern.quote(text)` in place of `LITERAL`, for example.
 
 ### Field names in aggregation filters
 
