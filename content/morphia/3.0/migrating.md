@@ -470,6 +470,10 @@ MongoDB has regex options for five of Java's flags: `CASE_INSENSITIVE`, `MULTILI
 `pattern(..)` itself, before any query runs. In 2.x such a pattern ran with the flag ignored. Remove the flag, or express it in
 the pattern's text: `Pattern.quote(text)` in place of `LITERAL`, for example.
 
+The same goes for option letters passed to `options(..)` on a regex filter or on `regexMatch`, `regexFind` and `regexFindAll`:
+any letter other than `i`, `m`, `s`, `x` and `u` throws an `IllegalArgumentException` naming it. In 2.x such letters were sent,
+and the server failed the query with error 51108. A `null` or empty string still means no options.
+
 ### Field names in aggregation filters
 
 In 2.x an aggregation mapped entity field names to their stored names only in `$eq` filters, and only in a `$match` that was the
