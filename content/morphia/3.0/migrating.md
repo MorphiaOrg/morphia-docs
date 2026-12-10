@@ -739,6 +739,27 @@ Other changes:
 | `insert(entity, InsertOptions)`, `insert(list, InsertOptions)` | `insert(entity, InsertOneOptions)`, `insert(list, InsertManyOptions)`  |
 | `queryByExample(collection, example)`      | `queryByExample(example)`, which queries the example's own collection                  |
 
+`DatastoreImpl` was internal in 2.5 and is gone in 3.0. Use `Datastore`. The recipe changes `DatastoreImpl` to `Datastore` and drops
+Java casts it no longer needs; a Kotlin `as DatastoreImpl` becomes `as Datastore`, since it also checks for null. It marks a use of a method or field `Datastore` doesn't have, a `new DatastoreImpl(..)`, and a class that extends
+`DatastoreImpl`: those used internal API with no public equivalent, so rework them with `Datastore`, or create the datastore with
+`Morphia.createDatastore(..)`.
+
+```java
+// 2.5
+DatastoreImpl datastore = (DatastoreImpl) Morphia.createDatastore(client, "db");
+
+// 3.0
+Datastore datastore = Morphia.createDatastore(client, MorphiaConfig.load().database("db"));
+```
+
+```kotlin
+// 2.5
+val datastore = Morphia.createDatastore(client, "db") as DatastoreImpl
+
+// 3.0
+val datastore = Morphia.createDatastore(client, MorphiaConfig.load().database("db"))
+```
+
 `InsertOptions` is gone. Use `InsertOneOptions` when saving or inserting one entity and `InsertManyOptions` for a list. Both have
 `writeConcern(..)` and `bypassDocumentValidation(..)`, and `InsertManyOptions` has `ordered(..)`. `save(Iterable, InsertOptions)`
 becomes `save(List, InsertManyOptions)`, so copy an `Iterable` that isn't a `List` into one first. The recipe's
