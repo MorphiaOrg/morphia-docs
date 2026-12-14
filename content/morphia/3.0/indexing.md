@@ -51,6 +51,25 @@ annotations.
 For most index types, this value is validated by default.
 An exception is made for [text indexing](#_text_indexing) as discussed below.
 
+An entity's discriminator key (`_t` by default, or the `discriminatorKey` set on [@Entity](javadoc/dev/morphia/annotations/Entity.html))
+can also be indexed even though it isn't a field on the class.
+This is useful for a collection holding several subtypes that are often queried by type:
+
+```java
+@Entity("events")
+@Indexes(@Index(fields = {
+    @Field(value = "category", type = DESC),
+    @Field(value = "start", type = DESC),
+    @Field("_t")
+}))
+public abstract class Event {
+    @Id
+    private ObjectId id;
+    private String category;
+    private Date start;
+}
+```
+
 ## Index Options
 
 Options for an index are defined on the [@IndexOptions](javadoc/dev/morphia/annotations/IndexOptions.html).
