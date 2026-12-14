@@ -739,6 +739,30 @@ Other changes:
 | `insert(entity, InsertOptions)`, `insert(list, InsertOptions)` | `insert(entity, InsertOneOptions)`, `insert(list, InsertManyOptions)`  |
 | `queryByExample(collection, example)`      | `queryByExample(example)`, which queries the example's own collection                  |
 
+`DatastoreImpl` was internal in 2.5 and is gone in 3.0. Use `Datastore`. The recipe changes `DatastoreImpl` to `Datastore` and drops
+Java casts it no longer needs; a Kotlin `as DatastoreImpl` becomes `as Datastore`, since it also checks for null, and you can
+remove it where the expression is already a non-null `Datastore`. It marks a `new DatastoreImpl(..)`, a class that extends `DatastoreImpl`, and a method or
+property that 2.5's `Datastore` doesn't have. Migrate those by hand: create the datastore with `Morphia.createDatastore(..)`, wrap a
+`Datastore` instead of extending it, and replace a marked call with its 3.0 equivalent, such as the `AdvancedDatastore` replacements
+above, where there is one. The marks only cover what `Datastore` lacked in 2.5: a `Datastore` method that changed in 3.0 is covered
+by its own section of this guide.
+
+```java
+// 2.5
+DatastoreImpl datastore = (DatastoreImpl) Morphia.createDatastore(client, "db");
+
+// 3.0
+Datastore datastore = Morphia.createDatastore(client, MorphiaConfig.load().database("db"));
+```
+
+```kotlin
+// 2.5
+val datastore = Morphia.createDatastore(client, "db") as DatastoreImpl
+
+// 3.0: the recipe leaves `as Datastore`, which this example drops since createDatastore(..) never returns null
+val datastore = Morphia.createDatastore(client, MorphiaConfig.load().database("db"))
+```
+
 `InsertOptions` is gone. Use `InsertOneOptions` when saving or inserting one entity and `InsertManyOptions` for a list. Both have
 `writeConcern(..)` and `bypassDocumentValidation(..)`, and `InsertManyOptions` has `ordered(..)`. `save(Iterable, InsertOptions)`
 becomes `save(List, InsertManyOptions)`, so copy an `Iterable` that isn't a `List` into one first. The recipe's
