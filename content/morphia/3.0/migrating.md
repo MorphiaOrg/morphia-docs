@@ -402,6 +402,91 @@ that name holding anything else, such as another value, a number, or a different
 If you keep plain documents in untyped fields and their field names overlap an entity's discriminator key, check that their values can't
 match that entity's discriminator, or give the field a type so Morphia doesn't have to guess.
 
+### Null discriminators
+
+A document whose discriminator is stored as `null`, such as `{_t: null, name: "Ann"}`, no longer loads as an entity that uses a
+discriminator. Morphia throws a `CodecConfigurationException` instead. In 2.x, most entities already rejected such a document. But
+Morphia treated the null as a missing discriminator, and loaded the document as the type you asked for, when either of these was true:
+
+- the entity had a `@PreLoad` or `@PostLoad` method, or an `@EntityListeners` class handling one of those events
+- any global listener (an `EntityInterceptor` or `EntityListener`) was registered, for any event
+
+A document without the discriminator field still loads as the type you asked for. The same applies to embedded documents.
+
+Morphia doesn't write null discriminators, so these come from other tools or scripts. If your application loads such documents, fix
+them before you upgrade. A `@PreLoad` listener can't, because the discriminator is read first. This finds them in a `users` collection,
+with the default discriminator key:
+
+```javascript
+db.users.find({_t: {$type: "null"}})
+```
+
+Use `$type` here, since `{_t: null}` also matches documents without the field. Removing the field keeps the type those documents
+loaded as in 2.x:
+
+```javascript
+db.users.updateMany({_t: {$type: "null"}}, {$unset: {_t: ""}})
+```
+
+If you know which entity a document holds, set the field to that entity's discriminator instead, so that queries limited to a type find
+it too.
+
+For an embedded document, use the path to its discriminator, such as `address._t`. For a list of them, update only the elements that
+need it:
+
+```javascript
+db.users.updateMany({"addresses._t": {$type: "null"}}, {$unset: {"addresses.$[a]._t": ""}},
+    {arrayFilters: [{"a._t": {$type: "null"}}]})
+```
+
+For a map, repeat the single-document form for each key.
+
+### Dates stored as another type
+
+Dates stored as something other than a BSON date, such as a number or a string of milliseconds, are no longer converted in some cases
+where 2.x converted them. 2.x did this when the document's entity had a `@PreLoad` or `@PostLoad` method, or an `@EntityListeners`
+class handling one of those events, or when any global listener was registered. That included the entities embedded in that document,
+even ones without listeners of their own. Everywhere else, 2.x already behaved as 3.0 does:
+
+| Property type | Stored as | 2.x, with such a listener | 3.0 |
+|---|---|---|---|
+| `Date`, `LocalDateTime` | 64-bit integer | loaded | still loads |
+| `Date`, `LocalDateTime` | double, or a string such as `"1700000000000"` | loaded | loading the entity fails |
+| `LocalDate` | 64-bit integer, double, or such a string | loaded | loading the entity fails |
+| `List<Date>`, `Map<String, Date>` | 64-bit integers, doubles, or such strings | loaded as dates | loads, but holds the stored `Long`, `Double` or `String` values |
+
+Check lists and maps with care: loading them doesn't fail, so the first sign is a `ClassCastException` when your code uses a value as a
+`Date`.
+
+Morphia stores all of these types as BSON dates, so other types come from other tools, scripts or older versions of your own model. If
+your application loads such documents, convert them before you upgrade. This finds them for a `created` property in a `users`
+collection, whether it holds one date or a list:
+
+```javascript
+db.users.find({created: {$type: ["long", "double", "string"]}})
+```
+
+For a single date, this converts them to the dates 2.x loaded:
+
+```javascript
+db.users.updateMany({created: {$type: ["long", "double", "string"]}},
+    [{$set: {created: {$toDate: {$toLong: "$created"}}}}])
+```
+
+For a list, convert each element that isn't a date already:
+
+```javascript
+db.users.updateMany({visits: {$type: ["long", "double", "string"]}},
+    [{$set: {visits: {$map: {input: "$visits", in: {
+        $cond: [{$eq: [{$type: "$$this"}, "date"]}, "$$this", {$toDate: {$toLong: "$$this"}}]}}}}}])
+```
+
+Both updates stop with an error at a string that isn't a whole number, such as `"2024-01-31"`. 2.x couldn't load those either, so decide
+what they should become first. The same goes for 32-bit integers, which the queries above leave out.
+
+For an embedded document or a map, use the path to each value, such as `address.since` or `visitsByCity.paris`. A query on the map
+itself doesn't look at its values.
+
 ### Whole numbers in generated commands
 
 Morphia now writes small whole-number parameters as 32-bit integers, as the MongoDB documentation and the shell do. In 2.x it wrote
