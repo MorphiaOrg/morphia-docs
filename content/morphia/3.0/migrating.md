@@ -630,6 +630,31 @@ To fix an update that throws, decide what it should do:
 Where one update can't express all of the values, such as two `push` calls with different modifiers, run separate updates. In code that
 builds a list of operators, look for a default `set` that a later one overrides, and add only the one you want.
 
+### Negated filters
+
+`not()` now negates every filter that names a field, and `and(..)`, `or(..)` and `nor(..)`. 2.x ignored it, without an error, on
+`mod`, `box`, `center`, `centerSphere`, `polygon`, `geoWithin`, `and`, `or` and `nor`, so `mod("qty", 4, 0).not()` matched the
+documents whose `qty` is a multiple of 4.
+
+A query with one of these filters now matches the documents it left out in 2.x, and an update or delete that uses it changes those
+documents instead. Check that the `not()` is what the code means. To keep what 2.x did, remove it.
+
+### Filters in `arrayFilter()`
+
+`UpdateOptions.arrayFilter(..)` now writes each operator in full. 2.x sent only the operator's name and the filter's value,
+which was wrong for some filters. These ran without an error, so an update that uses one can now change different elements:
+
+| Array filter | 2.x | 3.0 |
+|---|---|---|
+| `exists("elem.grade")` | Matched the elements without a `grade` | Matches the elements with one |
+| `exists("elem.grade").not()` | Matched the elements with a `grade` | Matches the elements without one |
+| `regex("elem.name", "^a").caseInsensitive()` | Dropped the options, and any flags on a `Pattern`, so it was case-sensitive | Sends them |
+
+If the code worked around `exists` by reversing it, reverse it back.
+
+`elemMatch`, `and`, `or`, `nor`, `mod`, `box`, `center`, `centerSphere`, `polygon`, `geoWithin` and `geoIntersects` failed as
+array filters in 2.x, and now work.
+
 ### Field names in aggregation filters
 
 In 2.x an aggregation mapped entity field names to their stored names only in `$eq` filters, and only in a `$match` that was the
