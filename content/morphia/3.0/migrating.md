@@ -579,8 +579,8 @@ and the server failed the query with error 51108. A `null` or empty string still
 
 ### Filters on the same field
 
-When a query, a `$match` stage or an `$elemMatch` has several filters on one field, 3.0 applies all of them. In 2.x a later filter
-could silently replace an earlier one:
+When a query, a `$match` stage, `$geoNear`'s `query`, `$graphLookup`'s `restrictSearchWithMatch` or an `$elemMatch` has several
+filters on one field, 3.0 applies all of them. In 2.x a later filter could silently replace an earlier one:
 
 | Filters | 2.x sent | 3.0 sends |
 |---|---|---|
@@ -593,8 +593,8 @@ to filters added in separate `filter()` calls, and to a filter on a field that a
 
 Things to check:
 
-- Such a query can now match fewer documents than it did, or none. An update or delete that uses it changes fewer documents. If the
-  code relied on the last filter winning, for example by adding a filter to override a default one, build the query with only the
+- Such a query or stage can now match fewer documents than it did, or none. An update or delete that uses it changes fewer
+  documents. If the code relied on the last filter winning, for example by adding a filter to override a default one, keep only the
   filter you want.
 - A query that filters on `_id` or the discriminator key inside a top-level `and(..)` no longer gets a filter on the entity's type
   added, just as when that filter isn't wrapped in `and(..)`.
