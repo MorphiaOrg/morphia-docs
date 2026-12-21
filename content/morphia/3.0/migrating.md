@@ -577,6 +577,28 @@ The same goes for option letters passed to `options(..)` on a regex filter or on
 any letter other than `i`, `m`, `s`, `x` and `u` throws an `IllegalArgumentException` naming it. In 2.x such letters were sent,
 and the server failed the query with error 51108. A `null` or empty string still means no options.
 
+### Filters on the same field
+
+When a query, a `$match` stage or an `$elemMatch` has several filters on one field, 3.0 applies all of them. In 2.x a later filter
+could silently replace an earlier one:
+
+| Filters | 2.x sent | 3.0 sends |
+|---|---|---|
+| `eq("tags", "red"), eq("tags", "blue")` | `{tags: "blue"}` | `{$and: [{tags: "red"}, {tags: "blue"}]}` |
+| `gt("age", 100), gt("age", 50)` | `{age: {$gt: 50}}` | `{$and: [{age: {$gt: 100}}, {age: {$gt: 50}}]}` |
+| `eq("age", 5), gt("age", 3)` | `{age: {$gt: 3}}` | `{age: {$eq: 5, $gt: 3}}` |
+
+Different operators on one field, such as `gt("age", 3), lt("age", 10)`, were already combined, and still are. The same rules apply
+to filters added in separate `filter()` calls, and to a filter on a field that a native query passed to `find()` also uses.
+
+Things to check:
+
+- Such a query can now match fewer documents than it did, or none. An update or delete that uses it changes fewer documents. If the
+  code relied on the last filter winning, for example by adding a filter to override a default one, build the query with only the
+  filter you want.
+- A query that filters on `_id` or the discriminator key inside a top-level `and(..)` no longer gets a filter on the entity's type
+  added, just as when that filter isn't wrapped in `and(..)`.
+
 ### Field names in aggregation filters
 
 In 2.x an aggregation mapped entity field names to their stored names only in `$eq` filters, and only in a `$match` that was the
