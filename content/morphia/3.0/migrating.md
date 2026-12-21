@@ -599,6 +599,37 @@ Things to check:
 - A query that filters on `_id` or the discriminator key inside a top-level `and(..)` no longer gets a filter on the entity's type
   added, just as when that filter isn't wrapped in `and(..)`.
 
+### Repeated update operators
+
+An update that uses the same operator twice on one field now throws a `ValidationException` naming the operator and the field, before
+anything is sent. In 2.x only the last one was sent, with no error: `inc("stars", 1), inc("stars", 2)` added 2, and
+`push("tags", "a"), push("tags", "b")` pushed only `b`.
+
+This applies to `update(..)` and `modify(..)`, and to every operator, `set` included. A property's Java name and its stored name are
+the same field. The same operator on different fields works as before.
+
+`set(entity)` counts as a `set` of each field the entity stores, apart from its `@Version` property, so
+`set(entity), set("stars", 5)` throws unless the entity has nothing to store for `stars`. If it has nothing, both are sent. In 2.x,
+for an entity without a `@Version` property, the `set` of a field replaced the whole entity, whichever order they came in: only
+`stars` was updated. Set the value on the entity instead, or drop the operator you don't want.
+
+The bitwise operators are different operations, so `and`, `or` and `xor` can each be used once on the same field. All of them are now
+sent, and the server applies them in the order you pass them. In 2.x only the last one was sent.
+
+To fix an update that throws, decide what it should do:
+
+| 2.x update | To apply every value | To keep what 2.x did |
+|---|---|---|
+| `inc("stars", 1), inc("stars", 2)` | `inc("stars", 3)` | `inc("stars", 2)` |
+| `push("tags", "a"), push("tags", "b")` | `push("tags", List.of("a", "b"))` | `push("tags", "b")` |
+| `addToSet("tags", "a"), addToSet("tags", "b")` | `addToSet("tags", List.of("a", "b"))` | `addToSet("tags", "b")` |
+| `pull("tags", "a"), pull("tags", "b")` | `pullAll("tags", List.of("a", "b"))` | `pull("tags", "b")` |
+| `pull("results", eq("score", 1)), pull("results", eq("score", 5))` | `pull("results", or(eq("score", 1), eq("score", 5)))` | `pull("results", eq("score", 5))` |
+| `set("stars", 1), set("stars", 2)` | Not possible | `set("stars", 2)` |
+
+Where one update can't express all of the values, such as two `push` calls with different modifiers, run separate updates. In code that
+builds a list of operators, look for a default `set` that a later one overrides, and add only the one you want.
+
 ### Field names in aggregation filters
 
 In 2.x an aggregation mapped entity field names to their stored names only in `$eq` filters, and only in a `$match` that was the
