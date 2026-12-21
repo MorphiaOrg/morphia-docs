@@ -385,6 +385,19 @@ collection but declaring different concerns now go out in separate batches.
 `Query.update(UpdateOptions, UpdateOperator...)`, which `merge` also uses, now applies the write concern set on its `UpdateOptions`.
 It used to ignore it. An unacknowledged `merge` returns the entity you passed in, since there's nothing to read back.
 
+### Exceptions from `merge()`
+
+`datastore.merge(entity)` now names the actual problem when it can't identify the stored document. In 2.x it threw a
+`MappingException` reading "Could not get id for ..." in every case, even when the class wasn't mapped at all.
+
+- If the entity's class isn't mapped, for example because `@Entity` is missing, it throws `NotMappableException`, as `save()`,
+  `insert()` and `replace()` do.
+- If the entity's id is `null`, or its class has no `@Id` property, it throws `MissingIdException`, as `replace()` does.
+
+Both extend `RuntimeException`, not `MappingException`, so a `catch (MappingException e)` around `merge()` no longer catches them.
+Catch `NotMappableException` or `MissingIdException` instead. The message of `MissingIdException` changed too, including when
+`replace()` throws it: it now names the entity's class.
+
 ### Untyped values and per-entity discriminator keys
 
 An entity can store its discriminator under its own key with `@Entity(discriminatorKey = "...")`. Where nothing else says what type a
