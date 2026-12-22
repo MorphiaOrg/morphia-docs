@@ -655,6 +655,21 @@ If the code worked around `exists` by reversing it, reverse it back.
 `elemMatch`, `and`, `or`, `nor`, `mod`, `box`, `center`, `centerSphere`, `polygon`, `geoWithin` and `geoIntersects` failed as
 array filters in 2.x, and now work.
 
+### Documents in `eq()`
+
+`eq(field, value)` now compares with a value that is stored as a document, such as a `Document`, a `Map` or an embedded entity,
+using `$eq`: `eq("n", new Document("$ne", null))` sends `{n: {$eq: {$ne: null}}}`. 2.x sent `{n: {$ne: null}}`, so the server ran
+the operators in the value and the query matched every document whose `n` is set and isn't `null`. When the value came from outside
+the application, such as a `Map` parsed from a request, the caller could choose the operator. Other values, such as numbers,
+strings, lists and `null`, are still sent bare, and they match as before. This applies wherever `eq` is used: queries, `$match`,
+`$geoNear`'s `query`, `$graphLookup`'s `restrictSearchWithMatch`, `$elemMatch` and `pull(field, filters)`.
+
+A value without operators, such as `new Document("a", 1)`, matches the same documents as before. Things to check:
+
+- Code that passed a document of operators to `eq` on purpose, such as `eq("n", new Document("$gt", 4))`, now matches only documents
+  whose `n` is that document. Use the filter for the operator instead, here `gt("n", 4)`.
+- Tests that compare query documents expect `{$eq: ..}` around a document value.
+
 ### Field names in aggregation filters
 
 In 2.x an aggregation mapped entity field names to their stored names only in `$eq` filters, and only in a `$match` that was the
