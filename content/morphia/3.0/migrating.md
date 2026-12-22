@@ -398,6 +398,18 @@ Both extend `RuntimeException`, not `MappingException`, so a `catch (MappingExce
 Catch `NotMappableException` or `MissingIdException` instead. The message of `MissingIdException` changed too, including when
 `replace()` throws it: it now names the entity's class.
 
+### Exceptions from `refresh()`
+
+`datastore.refresh(entity)` now says why it can't reload an entity. In 2.x it threw a bare `java.util.NoSuchElementException` when the
+entity's document was missing, and an entity with a `null` id was refreshed from a document with a `null` `_id` if one existed.
+
+- If no document has the entity's id, for example because it was deleted or never saved, it throws `DocumentNotFoundException`, with
+  the entity's class and id in the message.
+- If the entity's id is `null`, it throws `MissingIdException`, as `merge()` and `replace()` do.
+
+A `catch (NoSuchElementException e)` around `refresh()` no longer catches the missing document. Catch `DocumentNotFoundException`
+instead. It extends `MappingException`.
+
 ### Untyped values and per-entity discriminator keys
 
 An entity can store its discriminator under its own key with `@Entity(discriminatorKey = "...")`. Where nothing else says what type a
