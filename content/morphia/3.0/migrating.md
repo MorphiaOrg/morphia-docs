@@ -670,6 +670,33 @@ A value without operators, such as `new Document("a", 1)`, matches the same docu
   whose `n` is that document. Use the filter for the operator instead, here `gt("n", 4)`.
 - Tests that compare query documents expect `{$eq: ..}` around a document value.
 
+### Documents in `pull()`
+
+`pull(field, value)` now removes only the array elements exactly equal to a value that is stored as a document, such as a
+`Document`, a `Map` or an embedded entity, by sending it with `$pullAll`: `pull("items", new Document("name", "x"))` sends
+`{$pullAll: {items: [{name: "x"}]}}`. 2.x sent `{$pull: {items: {name: "x"}}}`, which the server reads as a condition, so it removed
+every element whose `name` is `"x"`, whatever its other fields, and a document of operators such as `new Document("$ne", null)`
+removed every element that isn't `null`. When the value came from outside the application, such as a `Map` parsed from a request,
+the caller could choose the condition. Other values, such as numbers, strings, lists and `null`, are still sent bare and remove the
+same elements as before. `pull(field, filters)` still takes a condition, and a document passed to `eq` in one is compared, as
+[above](#documents-in-eq).
+
+Things to check:
+
+- Code that pulls by part of an element now removes nothing unless an element has exactly those fields. Pass a filter instead:
+  `pull("items", eq("name", "x"))` removes every element whose `name` is `"x"`, and several filters, such as
+  `pull("items", eq("name", "x"), gt("qty", 5))`, must all match.
+- Code that passed a document of operators on purpose, such as `pull("scores", new Document("$gt", 4))`, now removes only elements
+  equal to that document. Use the filter for the operator instead, here `pull("scores", gt(4))`.
+- An element must have the value's fields in the same order, nested documents included. An entity is written in the order 3.0
+  stores its fields, and for a subclass that differs from 2.5: 3.0 writes the subclass's own fields before the ones it inherits. An
+  element that 2.x stored may not match, so pull those with a filter on the fields that identify them.
+- Because a document is sent as `$pullAll`, two document pulls on one field, or one with a `pullAll` on that field, throw a
+  `ValidationException` naming `$pullAll` (see [Repeated update operators](#repeated-update-operators)). A document pull and a
+  filter pull on one field in the same update are rejected by the server. Combine the values into one `pullAll(..)`, or the
+  conditions into one `pull(..)` with filters.
+- Tests that compare update documents expect `$pullAll` for a document value.
+
 ### Field names in aggregation filters
 
 In 2.x an aggregation mapped entity field names to their stored names only in `$eq` filters, and only in a `$match` that was the
