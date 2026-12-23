@@ -174,7 +174,9 @@ Each `CodecProvider` can supply as many `Codec` implementations as you need.
 As unusual as is the need for a custom codec to handle types, there are rare cases where how Morphia processes a property on entity needs
 to be customized.  This processing is handled via the
 [MorphiaPropertyCodecProvider](++javadoc/dev/morphia/mapping/codec/MorphiaPropertyCodecProvider.html++).  Morphia discovers these
-custom implementations via SPI the details of which won't be covered here.
+custom implementations via SPI the details of which won't be covered here. It looks them up once, when the datastore is created, with the
+class loader the datastore was created with, falling back to the thread's context class loader if that finds none. Its sessions and
+transactions reuse that lookup, but each of them gets its own instance of every provider, so a provider can keep state of its own.
 
 ## Legacy Configuration
 
