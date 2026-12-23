@@ -592,7 +592,7 @@ and the server failed the query with error 51108. A `null` or empty string still
 ### Filters on the same field
 
 When a query, a `$match` stage, `$geoNear`'s `query`, `$graphLookup`'s `restrictSearchWithMatch` or an `$elemMatch` has several
-filters on one field, 3.0 applies all of them. In 2.x a later filter could silently replace an earlier one:
+filters on one field, 3.0 applies all of them. In 2.x before 2.5.4 and 2.4.22 a later filter could silently replace an earlier one:
 
 | Filters | 2.x sent | 3.0 sends |
 |---|---|---|
@@ -602,6 +602,8 @@ filters on one field, 3.0 applies all of them. In 2.x a later filter could silen
 
 Different operators on one field, such as `gt("age", 3), lt("age", 10)`, were already combined, and still are. The same rules apply
 to filters added in separate `filter()` calls, and to a filter on a field that a native query passed to `find()` also uses.
+2.5.4 and 2.4.22 apply all of them as 3.0 does and send the same documents shown here, so code already on those releases sees no
+change here.
 
 Things to check:
 
