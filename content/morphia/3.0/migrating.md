@@ -615,7 +615,9 @@ Things to check:
 
 An update that uses the same operator twice on one field now throws a `ValidationException` naming the operator and the field, before
 anything is sent. In 2.x only the last one was sent, with no error: `inc("stars", 1), inc("stars", 2)` added 2, and
-`push("tags", "a"), push("tags", "b")` pushed only `b`.
+`push("tags", "a"), push("tags", "b")` pushed only `b`. One exception: 2.5.4 and 2.4.22 send every document value passed to
+`pull(field, value)` on one field in a single `$pullAll`, together with the last `pullAll` on that field, so all of those were
+applied. To keep that, combine them into one `pullAll(..)` (see [Documents in `pull()`](#documents-in-pull)).
 
 This applies to `update(..)` and `modify(..)`, and to every operator, `set` included. A property's Java name and its stored name are
 the same field. The same operator on different fields works as before.
@@ -670,11 +672,13 @@ array filters in 2.x, and now work.
 ### Documents in `eq()`
 
 `eq(field, value)` now compares with a value that is stored as a document, such as a `Document`, a `Map` or an embedded entity,
-using `$eq`: `eq("n", new Document("$ne", null))` sends `{n: {$eq: {$ne: null}}}`. 2.x sent `{n: {$ne: null}}`, so the server ran
-the operators in the value and the query matched every document whose `n` is set and isn't `null`. When the value came from outside
-the application, such as a `Map` parsed from a request, the caller could choose the operator. Other values, such as numbers,
-strings, lists and `null`, are still sent bare, and they match as before. This applies wherever `eq` is used: queries, `$match`,
-`$geoNear`'s `query`, `$graphLookup`'s `restrictSearchWithMatch`, `$elemMatch` and `pull(field, filters)`.
+using `$eq`: `eq("n", new Document("$ne", null))` sends `{n: {$eq: {$ne: null}}}`. 2.x before 2.5.4 and 2.4.22 sent
+`{n: {$ne: null}}`, so the server ran the operators in the value and the query matched every document whose `n` is set and isn't
+`null`. When the value came from outside the application, such as a `Map` parsed from a request, the caller could choose the
+operator. 2.5.4 and 2.4.22 send `$eq` as 3.0 does, except through the deprecated `field(..).equal(..)`, so code already using `eq`
+on those releases sees no change here. Other values, such as numbers, strings, lists and `null`, are still sent bare, and they
+match as before. This applies wherever `eq` is used: queries, `$match`, `$geoNear`'s `query`, `$graphLookup`'s
+`restrictSearchWithMatch`, `$elemMatch` and `pull(field, filters)`.
 
 A value without operators, such as `new Document("a", 1)`, matches the same documents as before. Things to check:
 
@@ -686,12 +690,13 @@ A value without operators, such as `new Document("a", 1)`, matches the same docu
 
 `pull(field, value)` now removes only the array elements exactly equal to a value that is stored as a document, such as a
 `Document`, a `Map` or an embedded entity, by sending it with `$pullAll`: `pull("items", new Document("name", "x"))` sends
-`{$pullAll: {items: [{name: "x"}]}}`. 2.x sent `{$pull: {items: {name: "x"}}}`, which the server reads as a condition, so it removed
-every element whose `name` is `"x"`, whatever its other fields, and a document of operators such as `new Document("$ne", null)`
-removed every element that isn't `null`. When the value came from outside the application, such as a `Map` parsed from a request,
-the caller could choose the condition. Other values, such as numbers, strings, lists and `null`, are still sent bare and remove the
-same elements as before. `pull(field, filters)` still takes a condition, and a document passed to `eq` in one is compared, as
-[above](#documents-in-eq).
+`{$pullAll: {items: [{name: "x"}]}}`. 2.x before 2.5.4 and 2.4.22 sent `{$pull: {items: {name: "x"}}}`, which the server reads as
+a condition, so it removed every element whose `name` is `"x"`, whatever its other fields, and a document of operators such as
+`new Document("$ne", null)` removed every element that isn't `null`. When the value came from outside the application, such as a
+`Map` parsed from a request, the caller could choose the condition. 2.5.4 and 2.4.22 send a document value with `$pullAll` as 3.0
+does, except that they merge it with other document pulls and a `pullAll` on the same field, where 3.0 throws (see below). Other
+values, such as numbers, strings, lists and `null`, are still sent bare and remove the same elements as before.
+`pull(field, filters)` still takes a condition, and a document passed to `eq` in one is compared, as [above](#documents-in-eq).
 
 Things to check:
 
@@ -708,6 +713,10 @@ Things to check:
   filter pull on one field in the same update are rejected by the server. Combine the values into one `pullAll(..)`, or the
   conditions into one `pull(..)` with filters.
 - Tests that compare update documents expect `$pullAll` for a document value.
+- The deprecated `UpdateOperations.removeAll(field, value)` still sends a document value as a `$pull` condition in every 2.x
+  release, 2.5.4 and 2.4.22 included. Where code moves it to `pull(field, value)`, as in
+  [Updates and find-and-modify](#updates-and-find-and-modify), and the value is a document, check what it was meant to remove: an
+  exact element stays `pull(field, value)`, and part of an element or a document of operators becomes `pull(field, filters)`.
 
 ### Field names in aggregation filters
 
@@ -837,7 +846,7 @@ datastore.find(Hotel.class)
 | `inc`, `dec`, `max`, `min`                 | `inc`, `dec`, `max`, `min`          |
 | `push`, `addToSet`                         | `push`, `addToSet`                  |
 | `removeFirst(f)`, `removeLast(f)`          | `pop(f).removeFirst()`, `pop(f)`    |
-| `removeAll(f, value)`                      | `pull(f, value)`, or `pullAll(f, values)` for a list |
+| `removeAll(f, value)`                      | `pull(f, value)`, or `pullAll(f, values)` for a list; for a document value, see [Documents in `pull()`](#documents-in-pull) |
 | `disableValidation()`, `enableValidation()` | `query.disableValidation()`, `query.enableValidation()` |
 
 | 2.5                                                   | 3.0                                                                         |
