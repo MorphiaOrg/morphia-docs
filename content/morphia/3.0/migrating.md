@@ -132,6 +132,25 @@ List<Document> list = datastore.aggregate(Sale.class, Document.class)
     .toList();
 ```
 
+The recipe moves `execute(..)`'s target type and options to `datastore.aggregate(..)` only when `execute(..)` is in the same chain
+as `datastore.aggregate(..)`, and the options are built there, such as `new AggregationOptions().allowDiskUse(true)`. Otherwise
+it marks the call, renaming it to `iterator()` where it can: pass the target type and options to `datastore.aggregate(..)` where
+the aggregation is created, and give the variable the target type. A variable that ran with different target types needs one
+variable for each. In Java, an `execute(Book.class)` on an `Aggregation<Book>` variable needs no change, so the recipe only
+renames it.
+
+```java
+// 2.5
+Aggregation<Book> pipeline = datastore.aggregate(Book.class)
+    .project(project().include("title"));
+MorphiaCursor<ProjectedBook> books = pipeline.execute(ProjectedBook.class);
+
+// 3.0
+Aggregation<ProjectedBook> pipeline = datastore.aggregate(Book.class, ProjectedBook.class)
+    .pipeline(project().include("title"));
+MorphiaCursor<ProjectedBook> books = pipeline.iterator();
+```
+
 #### Queries and updates
 
 | Recipe                | 2.5                                                         | 3.0                                                                         |
@@ -211,6 +230,35 @@ matching setting is on. All three are off by default:
 
 The recipe removes calls to all three. Removing the call doesn't turn the setting on, so if you relied on any of these, set it in your [configuration](../configuration/).
 
+`getMapper()` and `getCodecRegistry()` were internal in 2.5 but declared on `Datastore`, as `toDocument()` was on `Query`, and 3.0
+removes all three with no public replacement. The recipe marks each call: do what the code used them for with public API, or
+report it. A common case is a loop that creates the indexes of each mapped entity, which the `morphia.apply-indexes` setting does
+for you. It applies them all when the datastore is created, so an index that fails to build now stops the datastore from being
+created, where a loop could catch the error and go on. To see the query Morphia sends in place of `toDocument()`, use `explain()`,
+or run the query with `FindOptions.logQuery()` and then read `getLoggedQuery()`.
+
+```java
+// 2.5
+DatastoreImpl datastore = (DatastoreImpl) Morphia.createDatastore(client, config);
+for (EntityModel model : datastore.getMapper().getMappedEntities()) {
+    datastore.ensureIndexes(model.getType());
+}
+
+// 3.0
+Datastore datastore = Morphia.createDatastore(client, config.applyIndexes(true));
+```
+
+```kotlin
+// 2.5
+val datastore = Morphia.createDatastore(client, config) as DatastoreImpl
+for (model in datastore.mapper.mappedEntities) {
+    datastore.ensureIndexes(model.type)
+}
+
+// 3.0
+val datastore = Morphia.createDatastore(client, config.applyIndexes(true))
+```
+
 `startSession()` and `startSession(ClientSessionOptions)` were deprecated in 2.4.22 and 2.5.4 and are gone in 3.0. Both left the
 caller to commit or abort the transaction and close the session. The recipe doesn't change them, since moving a block into a lambda
 can need changes it can't make safely, such as to local variables the block reassigns. Replace each use with one of:
@@ -285,6 +333,87 @@ public class Address { ... }
 public class Address { ... }
 ```
 
+#### `MorphiaReference` removed
+
+`MorphiaReference`, the experimental wrapper in `dev.morphia.mapping.experimental`, was deprecated in 2.3 and is gone in 3.0: use the
+referenced type with `@Reference`. `MorphiaReference` stored the ids, as `@Reference(idOnly = true)` does, but a DBRef for an
+entity of another type than the declared one, and loaded the entities on the first `get()`, as `@Reference(lazy = true)` does.
+The recipe makes the change in Java:
+
+- It changes a `MorphiaReference<T>` field to a `T` field annotated with `@Reference(idOnly = true, lazy = true)`, and a
+  `MorphiaReference<T>` variable, parameter or return type to `T`. Where `T`, or the element type of a collection or map, is an
+  interface or abstract class, which always holds other types, it leaves out `idOnly`, so 3.0 stores DBRefs. A lazy proxy
+  subclasses `T`, so where `T` isn't a public, non-final class with a public or protected no-argument constructor, such as a
+  package-private class or a record, it leaves out `lazy`, and the reference loads with the entity.
+- It replaces `MorphiaReference.wrap(datastore, value)` with `value`, and `reference.get()` with `reference`. It drops a
+  datastore argument that is a variable, a field or a getter such as `getDatastore()`, which it assumes does no other work.
+- It marks what it can't change for you to finish by hand: a `MorphiaReference` used as a type argument, such as
+  `List<MorphiaReference<T>>`; a variable, field or parameter of the raw type; a `MorphiaReference` of a collection other than a
+  `List` or `Set`, which 3.0 loads as a single reference; a field that already has `@Reference`; calls to its other methods, such as
+  `getIds()` and `isResolved()`, and method references such as `reference::get`; a `get()` or `wrap(..)` on its own as a
+  statement, or a `get()` followed by a field read, which a lazy proxy doesn't load; and a `wrap(..)` whose datastore argument
+  does other work, such as `connect()`, that removing it would skip.
+
+In Kotlin it only marks each use: make the same changes by hand.
+
+```java
+// 2.5
+@Entity
+public class Book {
+    private MorphiaReference<Author> author;
+
+    public Author getAuthor() {
+        return author.get();
+    }
+
+    public void setAuthor(Datastore datastore, Author author) {
+        this.author = MorphiaReference.wrap(datastore, author);
+    }
+}
+
+// 3.0
+@Entity
+public class Book {
+    @Reference(idOnly = true, lazy = true)
+    private Author author;
+
+    public Author getAuthor() {
+        return author;
+    }
+
+    public void setAuthor(Datastore datastore, Author author) {
+        this.author = author;
+    }
+}
+```
+
+```kotlin
+// 2.5
+@Entity
+class Book {
+    var author: MorphiaReference<Author>? = null
+}
+
+// 3.0
+@Entity
+class Book {
+    @Reference(idOnly = true, lazy = true)
+    var author: Author? = null
+}
+```
+
+Check two things on each migrated field. A lazy reference holds a proxy that loads its entities when one of the proxy's methods is
+called; reading a field of the proxy directly doesn't load it, so go through a getter. A lazy collection or map answers `size()`
+and `isEmpty()` from its ids, so where `references.get().size()` loaded the entities, and failed on a missing one,
+`references.size()` doesn't. If you'd rather load the references with the entity, remove `lazy`, and note that an eager reference
+fails to load the entity when a target is missing, unless you also set `ignoreMissing = true`.
+
+And check what the field stores. `MorphiaReference` stored a DBRef rather than the id in two cases the recipe can't see: a single
+reference to an entity of a subclass of its declared type, and an element of a collection or map whose entity is stored in another
+collection than the declared type's. 3.0 reads DBRefs either way, but with `idOnly` it writes only ids, so a value from another
+collection can't be found once it's saved again. If a field can hold such values, remove `idOnly`. See
+[References](../references/).
+
 ### MapperOptions removed
 
 `MapperOptions` and its `Builder` have been removed in 3.0.  The replacement is `MorphiaConfig`, which was introduced in 2.4 as the
@@ -310,14 +439,16 @@ ones for the events it handles. `hasAnnotation()` is gone: implementing an event
 the `morphia.listeners` setting, or pass them to `MorphiaConfig.listeners(...)`, instead. Listeners are now fixed when the datastore is
 created. See [Life Cycle Methods](../life-cycle-methods/) for details.
 
-The `dev.morphia.UpgradeToMorphia30` recipe migrates `EntityListener` implementations to the new interfaces, choosing
-`PostPersistDocumentListener` or `PostLoadDocumentListener` for a `postPersist` or `postLoad` that uses its `Document`. It removes
-`hasAnnotation()` overrides and updates calls to the migrated methods. It marks what it can't migrate for you to finish by hand:
+The `dev.morphia.UpgradeToMorphia30` recipe migrates `EntityListener` and `EntityInterceptor` implementations to the new
+interfaces, choosing `PostPersistDocumentListener` or `PostLoadDocumentListener` for a `postPersist` or `postLoad` that uses its
+`Document`. It removes `hasAnnotation()` overrides and updates calls to the migrated methods. It marks what it can't migrate for
+you to finish by hand:
 
 - each `addInterceptor()` call
 - each `getInterceptors()` and `hasInterceptors()` call: read the configured listeners from `MorphiaConfig.listeners()` instead
 - a `prePersist` that uses its `Document`, which was always empty: to change what's saved, use a `PostPersistDocumentListener`
-- a method that uses the old `Mapper` parameter: use `datastore.getMapper()`
+- a method that uses the old `Mapper` parameter: 3.0 has no public `Mapper`, so do what the method used it for with the `Datastore`,
+  or report it
 - an override that uses the `Document` when the method it overrides migrates without it
 - an anonymous listener that handles more than one event, since it can implement only one interface
 - calls it can't update, such as one that would drop a `Document` argument that does something, and calls to `hasAnnotation()`
