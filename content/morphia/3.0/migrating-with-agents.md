@@ -113,6 +113,7 @@ it, and the guide says what to check.
 | `MapperOptions.Builder` `autoImportModels(..)`, `cacheClassLookups(..)`, `isCacheClassLookups()`, `disableEmbeddedIndexes(..)`; `MorphiaConfig.autoImportModels(..)` | Recipe removes them; mechanical: remove them, since 3.0 has no such settings. 3.0 maps the entities in the configured `packages` when the datastore is created, which covers what `autoImportModels` did |
 | `uuidRepresentation(..)`, `morphia.uuid-representation`, `Morphia.createDatastore("db", options)` without a client | Mechanical: 3.0 always takes a `MongoClient` from you, and the UUID representation is a setting of that client. Create the client with `MongoClientSettings.builder().uuidRepresentation(..)`, keeping the representation 2.5 used (`STANDARD` by default), since it decides how stored UUIDs are read. In 2.5 the setting applied only when Morphia created the client | [MapperOptions removed](../migrating/#mapperoptions-removed) |
 | `MorphiaCodecProvider.getPropertyCodecProviders()` | Recipe renames it to `propertyCodecProviders()` | [Listeners and codecs](../migrating/#listeners-and-codecs) |
+| `datastore.getMapper()`, `datastore.getCodecRegistry()`, `query.toDocument()` | Judgment: the recipe marks them, and 3.0 has no public replacement. Do what the code needed with public API, such as the `morphia.apply-indexes` setting for a loop that creates each entity's indexes, or report it | [Removed `Datastore` methods](../migrating/#removed-datastore-methods) |
 | `AdvancedDatastore` | Mechanical | [Keys, `AdvancedDatastore` and `InsertOptions`](../migrating/#keys-advanceddatastore-and-insertoptions) |
 | `datastore.startSession()`, `startSession(options)` | Judgment: use `withTransaction(..)` if the block ran one transaction it committed at the end, otherwise `withSession(..)`; check that the moved block doesn't reassign local variables, and that a `withTransaction` body is safe to run more than once | [Removed `Datastore` methods](../migrating/#removed-datastore-methods) |
 
@@ -159,7 +160,7 @@ it, and the guide says what to check.
 
 | What you'll find | Kind | Where to look |
 |---|---|---|
-| Stage methods on `Aggregation`, such as `aggregation.match(..)`, `aggregation.execute(..)` | Recipe | [Aggregations](../migrating/#aggregations) |
+| Stage methods on `Aggregation`, such as `aggregation.match(..)`, `aggregation.execute(..)` | Recipe; judgment for what it marks: `execute(Target.class)` or `execute(Target.class, options)` on an aggregation held in a variable, or with options held in a variable: move the arguments to `datastore.aggregate(..)` where the aggregation is created and change the variable's type, with one variable per target type | [Aggregations](../migrating/#aggregations) |
 | `Group.of(..)`, `Match.on(..)`, `Sort.on()`, `Lookup.from(..)` and the other 2.x stage factories | Recipe | [Aggregations](../migrating/#aggregations) |
 | `Expressions.field(..)`, `Expressions.value(..)`, `Expressions.of()`, `StringExpressions.substr(..)`, `AccumulatorExpressions.stdDevPop(..)`, `stdDevSamp(..)` | Recipe | [Aggregations](../migrating/#aggregations) |
 | `datastore.aggregate("collection")`, `new AggregationOptions()` | Recipe | [Aggregations](../migrating/#aggregations) |
@@ -174,6 +175,7 @@ it, and the guide says what to check.
 | What you'll find | Kind | Where to look |
 |---|---|---|
 | `@Embedded` | Recipe. Where it marks a conflict between `@Embedded` and `@Entity` values, don't pick one: list each marked type in your report with both values, since the stored documents decide which is right | [`@Embedded` removed](../migrating/#embedded-removed) |
+| `MorphiaReference<T>`, `MorphiaReference.wrap(..)`, `reference.get()` | Recipe in Java; judgment for what it marks, and in Kotlin (see [Kotlin](#kotlin)). Then check each migrated field: remove `lazy` only if the user wants the references loaded with the entity, make code that reads the referenced entity's fields directly use its getters, and remove `idOnly` from a single reference that can hold a subclass of its declared type, or a collection or map that can hold entities from another collection | [`MorphiaReference` removed](../migrating/#morphiareference-removed) |
 | `@NotSaved`, `@experimental.Constructor` | Recipe | [Annotations](../migrating/#annotations) |
 | `@Converters`, `@Handler` | Judgment: write a codec provider | [Annotations](../migrating/#annotations) |
 | `dev.morphia.utils.IndexDirection`, `IndexType`, `MapperOptions.PropertyDiscovery`, `query.internal.MorphiaCursor` | Recipe | [Moved and renamed types](../migrating/#moved-and-renamed-types) |
@@ -211,6 +213,8 @@ the recipe leaves Kotlin code for you:
 
 - entity listeners and `@EntityListeners` classes: the listener migrations are written and tested for Java. Check what they did
   to Kotlin classes, if anything, and make the changes [Entity listeners](../migrating/#entity-listeners) describes yourself;
+- `MorphiaReference`: the recipe only marks it. Make the changes [`MorphiaReference` removed](../migrating/#morphiareference-removed)
+  describes yourself;
 - a `val` entity property that must become non-final (see [Final fields](../migrating/#final-fields)): change it to
   `var … private set` rather than a plain `var`. That keeps the property read-only to other code, and keeps `+=` on a mutable
   collection compiling, which a plain `var` makes ambiguous;
