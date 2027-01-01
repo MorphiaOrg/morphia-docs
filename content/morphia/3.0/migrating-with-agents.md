@@ -133,7 +133,7 @@ it, and the guide says what to check.
 | `or().add(..)`, `and().add(..)`, `nor().add(..)`, `regex(f).pattern(p)` | Recipe | [Queries and updates](../migrating/#queries-and-updates) |
 | `new ArraySlice(..)`, `new Meta(..)`, `Meta.textScore()` with no arguments | Recipe | [Queries and updates](../migrating/#queries-and-updates) |
 | `Meta.getField()` | Judgment: the recipe renames it to `field()`, which is internal in 3.0; keep the field name in a variable of your own, or report it | [Queries and updates](../migrating/#queries-and-updates) |
-| `Filters.comment(field, value)`, `Sort.NATURAL`, `FindOptions.hint(DBObject)`, `max(DBObject)`, `min(DBObject)`, `Type.JAVASCRIPT_WITH_SCOPE` | Mechanical | [Changed signatures](../migrating/#changed-signatures) |
+| `Filters.comment(field, value)`, `Filters.jsonSchema(field, value)`, `Sort.NATURAL`, `FindOptions.hint(DBObject)`, `max(DBObject)`, `min(DBObject)`, `Type.JAVASCRIPT_WITH_SCOPE` | Mechanical | [Changed signatures](../migrating/#changed-signatures) |
 | A variable declared as `LogicalFilter`, `AddToSetOperator`, `DateExpression`, `MathExpression`, `ShiftExpression` or `ArrayFilterExpression` | Mechanical: change the declared type | [Changed signatures](../migrating/#changed-signatures) |
 
 ### Updates, deletes and find-and-modify

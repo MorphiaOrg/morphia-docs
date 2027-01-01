@@ -1085,6 +1085,9 @@ Other changes:
   `List<Expression>` doesn't, so declare it as `List<Object>`.
 - `Filters.comment(String field, Object value)` is now `Filters.comment(String comment)`. `$comment` attaches a comment to the query
   rather than testing a field, so it never needed a field name.
+- `Filters.jsonSchema(String field, Object value)` is gone. 2.x ignored the field and parsed `value.toString()` as the schema's
+  JSON, so pass the schema as a `Document`: `jsonSchema("name", schemaJson)` becomes `jsonSchema(Document.parse(schemaJson))`.
+  `$jsonSchema` checks the whole document, so it never needed a field name either.
 - `FindOptions.hint(DBObject)`, `max(DBObject)` and `min(DBObject)` are gone. Pass a `Document` instead, or a string index name for
   `hint`.
 - `Sort.NATURAL` is internal. Use `Sort.naturalAscending()` or `Sort.naturalDescending()`.
