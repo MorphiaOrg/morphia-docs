@@ -166,6 +166,7 @@ MorphiaCursor<ProjectedBook> books = pipeline.iterator();
 | `QueryExecute`        | `query.execute()`, `query.execute(options)`                 | `query.iterator()`, with the options moved by `QueryFindOptions`            |
 | `MetaMigration`       | `new Meta(..)`, `Meta.textScore()`                          | `Meta.textScore(field)`, `Meta.indexKey(field)`, and the other `Meta` factories |
 | `FindAndModifyOptionsMigration` | `new FindAndModifyOptions().returnNew(true)`      | `new ModifyOptions().returnDocument(ReturnDocument.AFTER)`                  |
+| `RemoveMethodInvocations` | `new FindOptions().oplogReplay(true).batchSize(10)` | `new FindOptions().batchSize(10)`                                        |
 
 `ArraySliceMigration` evaluates the limit before the skip, the reverse of the 2.5 constructor. It leaves `new ArraySlice(skip, limit)`
 alone when that could change what the arguments evaluate to: when neither is a literal and either one has side effects, such as a
@@ -179,6 +180,11 @@ below, the recipe merges the two, but only when that collection is a string lite
 a collection with a string literal, that collection wins, as it did in 2.x. If they name it any other way, the recipe can't tell
 which collection 2.x would have used, so it leaves the call alone. The recipe leaves any other combination alone rather than drop or change either set
 of options. For a query held in a variable, move the options yourself.
+
+`FindOptions.oplogReplay(..)` is gone. The driver no longer has the flag, so 2.5 kept the value without ever sending it. The
+recipe removes the call, which changes nothing your queries do. It removes the argument too, so if computing it does something
+your code relies on, keep that part yourself. It leaves a call on a qualified field, such as `this.options.oplogReplay(true)`, or
+on Kotlin's `this`, which then doesn't compile: delete those yourself.
 
 `FindAndModifyOptions` becomes its parent type, `ModifyOptions`, and its one extra method, `returnNew(boolean)`, becomes the
 matching `returnDocument(..)` call. In Kotlin, it converts `returnNew(..)` only when the argument is `true` or `false`. A variable or
