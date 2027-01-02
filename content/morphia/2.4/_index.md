@@ -3,6 +3,11 @@ title: "Getting Started"
 weight: 10
 ---
 
+{{< admonition type="warning" title="2.4.x is no longer supported" >}}
+As of the 3.0.0 release, Morphia supports only the 2.5.x and 3.0.x lines. Upgrade to [2.5](../2.5/migrating/#migrating-to-25), the
+smaller step since it's mostly a driver upgrade, or to [3.0](../3.0/migrating/). See [Supported Versions](issues-help/#supported-versions).
+{{< /admonition >}}
+
 The recommended way to get started using Morphia in your project is with a dependency management system such as maven or gradle.
 To use Morphia using either build tool, you will need to update your build configuration with the following information.
 

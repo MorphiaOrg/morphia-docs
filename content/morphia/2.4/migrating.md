@@ -4,6 +4,11 @@ weight: 180
 group: "Upgrading"
 ---
 
+{{< admonition type="warning" title="2.4.x is no longer supported" >}}
+As of the 3.0.0 release, Morphia supports only the 2.5.x and 3.0.x lines. See [Migrating to 2.5](../../2.5/migrating/#migrating-to-25),
+[Migrating to 3.0](../../3.0/migrating/), and [Supported Versions](../issues-help/#supported-versions).
+{{< /admonition >}}
+
 ## Migrating to 2.4
 
 ### Configuration
