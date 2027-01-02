@@ -13,6 +13,12 @@ in the rest of this page for whatever still doesn't compile. The 3.0 API also ha
 of what changed. If you're using a coding agent for the upgrade, point it at [Migrating with a Coding Agent](../migrating-with-agents/),
 which walks it through the recipe, this page's manual steps, and the behavior changes to check.
 
+{{< admonition type="note" title="Supported versions" >}}
+2.5.x stays supported alongside 3.0.x, so you can move to 3.0 on your own schedule. 2.4.x and older are no longer supported; if
+you're still on 2.4, [Migrating to 2.5](../../2.5/migrating/#migrating-to-25) covers that step. See
+[Supported Versions](../issues-help/#supported-versions).
+{{< /admonition >}}
+
 ### Running the upgrade recipe
 
 Commit your work before running the recipe so you can review what it changed. With Maven, you can run it without editing your
@@ -1329,8 +1335,12 @@ Morphia 2.5 is primarily a driver upgrade.  Changes in the driver are incompatib
 driver version of 5.x or greater.  If you need a 4.x driver for some reason, you can use Morphia 2.4.x.  The 2.5.x series can only
 support 5.x and greater.  In preparation for 3.0, deprecations will be incrementally made in the 2.5.x line with replacements where
 feasible.  Updating away from these deprecations will make the transition to 3.0 much smoother.  In the cases where the replacements can
-not feasibly be provided, migration scripts will be available as part of the 3.0 release to help reduce the impact of such changes.  Bug
-fixes will continue to be made on the 2.4.x series and 2.5.x as necessary but the primary focus remains on 3.x.
+not feasibly be provided, migration scripts will be available as part of the 3.0 release to help reduce the impact of such changes.
+
+{{< admonition type="note" title="Supported versions" >}}
+As of the 3.0.0 release, bug fixes go to the 2.5.x and 3.0.x lines only; 2.4.x is no longer supported. See
+[Supported Versions](../issues-help/#supported-versions).
+{{< /admonition >}}
 
 ## Migrating to 2.4
 

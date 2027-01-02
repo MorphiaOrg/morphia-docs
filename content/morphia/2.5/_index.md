@@ -55,3 +55,8 @@ repositories {
 Morphia 2.0 requires Java 11 or greater. Morphia is actively tested on server versions 6 and above. Older server versions are not
 tested but, generally, **should** work though no guarantees are made. Morphia 2.5 and beyond requires a minimum driver version of 5.0.
 {{< /admonition >}}
+
+{{< admonition type="note" title="Supported versions" >}}
+As of the 3.0.0 release, Morphia supports the 2.5.x and 3.0.x lines. 2.4.x and older are no longer supported. See
+[Supported Versions](issues-help/#supported-versions).
+{{< /admonition >}}

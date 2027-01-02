@@ -58,3 +58,8 @@ one of them with an older driver fails with a `NoSuchMethodError` or `NoClassDef
 Morphia is actively tested on MongoDB server versions 7.0 and above.  Morphia will likely work on older server versions, but those 
 remain untested and no guarantees are made.
 {{< /admonition >}}
+
+{{< admonition type="note" title="Supported versions" >}}
+As of the 3.0.0 release, Morphia supports the 2.5.x and 3.0.x lines. 2.4.x and older are no longer supported. See
+[Supported Versions](issues-help/#supported-versions).
+{{< /admonition >}}

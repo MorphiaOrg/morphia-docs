@@ -6,6 +6,11 @@ group: "Upgrading"
 
 # Preparing for 3.0
 
+{{< admonition type="note" title="Supported versions" >}}
+As of the 3.0.0 release, Morphia supports only the 2.5.x and 3.0.x lines; 2.4.x and older are no longer supported. See
+[Supported Versions](../issues-help/#supported-versions) and [Migrating to 3.0](../../3.0/migrating/).
+{{< /admonition >}}
+
 ## Minimum Java Version
 Morphia 2.x made the jump to Java 11 and 3.0 will make the jump to Java 17. While this may not work for everyone, we're hopeful that it
 won't be a significant migration issue since by the time 3.0 releases, major frameworks such as Spring Boot and Quarkus will have

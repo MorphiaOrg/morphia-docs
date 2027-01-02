@@ -8,6 +8,12 @@ We are lucky to have a vibrant MongoDB Java community with lots of varying exper
 We often find the quickest way to get support for general questions is through [GitHub discussions](https://github.com/MorphiaOrg/morphia/discussions),
 [the MongoDB community forums](https://community.mongodb.com/c/drivers-odms-connectors/), or through our [Discord server](https://discord.gg/saZsJescBa).
 
+## Supported Versions
+
+As of the 3.0.0 release, Morphia supports two release lines: 3.0.x and 2.5.x. Only those lines receive bug fixes. 2.4.x and older are
+no longer supported, so if you're on one of them, reproduce the issue on 2.5.x or 3.0.x before reporting it.
+To upgrade, see [Migrating to 2.5](../../2.5/migrating/#migrating-to-25) and [Migrating to 3.0](../../3.0/migrating/).
+
 ## Bugs / Feature Requests
 
 If you think you’ve found a bug or want to see a new feature in the Morphia, please open an issue on
